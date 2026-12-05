@@ -75,28 +75,38 @@ function TrackContent() {
         <div className="mt-6 rounded-2xl border border-amber-200 bg-white p-5 shadow-sm">
           <p className="mb-4 font-semibold text-leaf">{MESSAGE[order.status]}</p>
           <ol className="space-y-4">
-            {STEPS.map((s, i) => (
-              <li key={s.key} className="flex items-center gap-3">
-                <span
-                  className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${
-                    i < current
-                      ? "bg-leaf text-white"
-                      : i === current
-                        ? "animate-pulse bg-saffron text-ink ring-4 ring-saffron/30"
-                        : "border border-amber-300 text-ink/40"
-                  }`}
-                >
-                  {i < current ? "✓" : i + 1}
-                </span>
-                <span
-                  className={
-                    i === current ? "font-bold" : i < current ? "text-ink/80" : "text-ink/40"
-                  }
-                >
-                  {s.label}
-                </span>
-              </li>
-            ))}
+            {STEPS.map((s, i) => {
+              const done = i <= current; // this step has happened
+              const next = i === current + 1; // the step we are waiting for
+              return (
+                <li key={s.key} className="flex items-center gap-3">
+                  <span
+                    className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${
+                      done
+                        ? "bg-leaf text-white"
+                        : next
+                          ? "animate-pulse bg-saffron text-ink ring-4 ring-saffron/30"
+                          : "border border-amber-300 text-ink/40"
+                    }`}
+                  >
+                    {done ? "✓" : i + 1}
+                  </span>
+                  <span
+                    className={
+                      i === current
+                        ? "font-bold"
+                        : done
+                          ? "text-ink/80"
+                          : next
+                            ? "text-ink/70"
+                            : "text-ink/40"
+                    }
+                  >
+                    {s.label}
+                  </span>
+                </li>
+              );
+            })}
           </ol>
         </div>
       )}
