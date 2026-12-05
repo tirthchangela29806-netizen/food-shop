@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { SHOP_NAME, TAGLINE } from "../lib/config";
 import Shop from "../components/Shop";
 import ShopBanner from "../components/ShopBanner";
+import AccountButton from "../components/AccountButton";
 
 async function Menu() {
   await connection();
@@ -19,8 +20,9 @@ async function Menu() {
 export default function Home() {
   return (
     <div className="min-h-screen pb-24 md:pb-10">
-      <header className="bg-gradient-to-br from-saffron to-maroon text-white">
-        <div className="mx-auto max-w-5xl px-6 pb-14 pt-10 text-center">
+      <header className="relative bg-gradient-to-br from-saffron to-maroon text-white">
+        <AccountButton />
+        <div className="mx-auto max-w-5xl px-6 pb-14 pt-16 text-center">
           <p className="text-xs uppercase tracking-[0.35em] text-white/90">Welcome to</p>
           <h1 className="mt-2 font-display text-4xl font-bold md:text-5xl">{SHOP_NAME}</h1>
           <p className="mt-3 text-white/90">{TAGLINE}</p>

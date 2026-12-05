@@ -32,6 +32,27 @@ export default function Checkout({
   const [placed, setPlaced] = useState<{ id: string; total: number; method: Method } | null>(null);
   const [ref, setRef] = useState("");
   const [refSent, setRefSent] = useState(false);
+    const [userId, setUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loadProfile = async () => {
+      const { data: s } = await supabase.auth.getSession();
+      const user = s.session?.user;
+      if (!user) return;
+      setUserId(user.id);
+      const { data: p } = await supabase
+        .from("profiles")
+        .select("name, phone, address")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (p) {
+        setName(p.name ?? "");
+        setPhone(p.phone ?? "");
+        setAddress(p.address ?? "");
+      }
+    };
+    loadProfile();
+  }, []);
   const [status, setStatus] = useState<ReturnType<typeof shopStatus> | null>(null);
 
   useEffect(() => {
@@ -66,12 +87,24 @@ export default function Checkout({
       total,
       payment_method: method,
       payment_status: "pending",
+      user_id: userId,
     });
     setBusy(false);
     if (error) {
       setErr("Could not place order: " + error.message);
       return;
     }
+
+        if (userId) {
+      await supabase.from("profiles").upsert({
+        id: userId,
+        name: name.trim(),
+        phone: phone.trim(),
+        address: address.trim(),
+        updated_at: new Date().toISOString(),
+      });
+    }
+
     setPlaced({ id, total, method });
     setOpen(false);
     onDone();
@@ -205,6 +238,15 @@ export default function Checkout({
         </button>
       ) : (
         <div className="mt-4 space-y-3">
+                    {!userId && (
+            <p className="rounded-xl bg-amber-50 p-3 text-sm">
+              Have an account?{" "}
+              <Link href="/account" className="font-semibold text-maroon underline">
+                Login or sign up
+              </Link>{" "}
+              to save your details and see your past orders.
+            </p>
+          )}
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}

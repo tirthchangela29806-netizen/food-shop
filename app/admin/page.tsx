@@ -85,12 +85,21 @@ export default function Admin() {
     setOrders((data as Order[]) ?? []);
   }, []);
 
-  // Check login
+    // Check login (only the owner gets in)
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setLoggedIn(!!data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) =>
-      setLoggedIn(!!session)
-    );
+    const check = async (hasSession: boolean) => {
+      if (!hasSession) {
+        setLoggedIn(false);
+        return;
+      }
+      const { data } = await supabase.rpc("is_owner");
+      if (!data) setLoginError("This account is not the owner account.");
+      setLoggedIn(!!data);
+    };
+    supabase.auth.getSession().then(({ data }) => check(!!data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+      setTimeout(() => check(!!session), 0);
+    });
     return () => sub.subscription.unsubscribe();
   }, []);
 

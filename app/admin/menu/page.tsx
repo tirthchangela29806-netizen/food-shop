@@ -30,8 +30,15 @@ export default function MenuManager() {
     setItems((data as Item[]) ?? []);
   }, []);
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setLoggedIn(!!data.session));
+    useEffect(() => {
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!data.session) {
+        setLoggedIn(false);
+        return;
+      }
+      const { data: owner } = await supabase.rpc("is_owner");
+      setLoggedIn(!!owner);
+    });
   }, []);
 
   useEffect(() => {
