@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 
@@ -136,12 +137,17 @@ export default function Admin() {
         <h1 className="text-2xl font-bold">
           Orders {newCount > 0 && <span className="text-orange-500">({newCount} new)</span>}
         </h1>
-        <button
-          onClick={() => supabase.auth.signOut()}
-          className="rounded border border-gray-500 px-3 py-1 text-sm"
-        >
-          Logout
-        </button>
+                <div className="flex gap-2">
+          <Link href="/admin/menu" className="rounded border border-gray-500 px-3 py-1 text-sm">
+            Manage menu
+          </Link>
+          <button
+            onClick={() => supabase.auth.signOut()}
+            className="rounded border border-gray-500 px-3 py-1 text-sm"
+          >
+            Logout
+          </button>
+        </div>
       </div>
 
       <div className="mb-4 flex gap-2">
