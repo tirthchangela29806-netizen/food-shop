@@ -5,13 +5,13 @@ import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { supabase } from "../lib/supabase";
 import { shopStatus, HOURS_TEXT } from "../lib/hours";
-
-// ✏️ CHANGE THESE TWO LINES
-const UPI_ID = "tirthchangela29806@okaxis";
-const SHOP_NAME = "Shree Umiya Gathiya Rath";
+import { UPI_ID, SHOP_NAME } from "../lib/config";
 
 type Line = { name: string; size: string; qty: number; price: number };
 type Method = "upi" | "cod";
+
+const field =
+  "w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-ink outline-none placeholder:text-ink/40 focus:ring-2 focus:ring-saffron";
 
 export default function Checkout({
   lines,
@@ -101,25 +101,25 @@ export default function Checkout({
     const upiLink = `upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(SHOP_NAME)}&am=${placed.total}&cu=INR&tn=${encodeURIComponent("Order " + shortId)}`;
 
     return (
-      <div className="mt-4 rounded border border-green-600 p-4">
-        <p className="font-bold text-green-500">✅ Order placed!</p>
-        <p className="mt-1">
+      <div className="mt-4 rounded-2xl border border-leaf/40 bg-green-50 p-4">
+        <p className="text-lg font-bold text-leaf">✅ Order placed!</p>
+        <p className="mt-1 text-sm">
           Order number: <b>{shortId}</b>
         </p>
 
         {placed.method === "upi" && (
-          <div className="mt-4 rounded border border-gray-600 p-3">
+          <div className="mt-4 rounded-xl border border-amber-200 bg-white p-3">
             <p className="font-semibold">Pay ₹{placed.total} by UPI</p>
-            <div className="my-3 flex justify-center rounded bg-white p-3">
+            <div className="my-3 flex justify-center rounded-xl border border-amber-100 bg-white p-3">
               <QRCodeSVG value={upiLink} size={170} />
             </div>
             <a
               href={upiLink}
-              className="block rounded bg-green-600 py-2 text-center text-white"
+              className="block rounded-full bg-leaf py-2 text-center font-medium text-white"
             >
               Pay now (opens UPI app)
             </a>
-            <p className="mt-2 text-center text-xs text-gray-400">
+            <p className="mt-2 text-center text-xs text-ink/60">
               Or pay to UPI ID: <b>{UPI_ID}</b>
             </p>
 
@@ -132,15 +132,18 @@ export default function Checkout({
                   placeholder="12-digit reference (UTR)"
                   inputMode="numeric"
                   maxLength={12}
-                  className="w-full rounded border border-gray-600 bg-transparent px-3 py-2"
+                  className={field}
                 />
-                {err && <p className="text-sm text-red-400">{err}</p>}
-                <button onClick={sendRef} className="w-full rounded bg-orange-500 py-2 text-white">
+                {err && <p className="text-sm text-red-600">{err}</p>}
+                <button
+                  onClick={sendRef}
+                  className="w-full rounded-full bg-maroon py-2 font-medium text-white"
+                >
                   I have paid
                 </button>
               </div>
             ) : (
-              <p className="mt-3 text-sm text-green-400">
+              <p className="mt-3 text-sm font-medium text-leaf">
                 Thank you! We will confirm your payment shortly.
               </p>
             )}
@@ -148,12 +151,12 @@ export default function Checkout({
         )}
 
         {placed.method === "cod" && (
-          <p className="mt-2 text-sm text-gray-400">Payment: Cash on Delivery.</p>
+          <p className="mt-2 text-sm text-ink/70">Payment: Cash on Delivery.</p>
         )}
 
         <Link
           href={`/track/${placed.id}`}
-          className="mt-4 block rounded bg-orange-500 py-2 text-center text-white"
+          className="mt-4 block rounded-full bg-saffron py-2 text-center font-semibold text-ink"
         >
           Track your order
         </Link>
@@ -164,7 +167,7 @@ export default function Checkout({
             setRefSent(false);
             setErr("");
           }}
-          className="mt-3 rounded border border-gray-500 px-3 py-1 text-sm"
+          className="mt-3 w-full rounded-full border border-maroon/30 py-2 text-sm text-maroon"
         >
           Order something else
         </button>
@@ -177,26 +180,26 @@ export default function Checkout({
   // Shop closed
   if (status && !status.open) {
     return (
-      <div className="mt-4 rounded border border-red-500 p-4 text-sm">
-        <p className="font-bold text-red-400">Shop is closed right now</p>
-        <p className="mt-1 text-gray-300">{status.message}</p>
-        <p className="mt-1 text-gray-400">{HOURS_TEXT}</p>
-        <p className="mt-2 text-gray-400">Your cart is saved. Please come back when we are open.</p>
+      <div className="mt-4 rounded-2xl border border-red-300 bg-red-50 p-4 text-sm">
+        <p className="font-bold text-red-700">Shop is closed right now</p>
+        <p className="mt-1">{status.message}</p>
+        <p className="mt-1 text-ink/60">{HOURS_TEXT}</p>
+        <p className="mt-2 text-ink/60">Your cart is saved. Please come back when we are open.</p>
       </div>
     );
   }
 
   return (
-    <div className="mt-4 border-t border-gray-700 pt-4">
-      <p className="flex justify-between font-bold">
+    <div className="mt-4 border-t border-amber-200 pt-4">
+      <p className="flex justify-between text-lg font-bold">
         <span>Total</span>
-        <span>₹{total}</span>
+        <span className="text-maroon">₹{total}</span>
       </p>
 
       {!open ? (
         <button
           onClick={() => setOpen(true)}
-          className="mt-4 w-full rounded bg-green-600 py-2 text-white"
+          className="mt-4 w-full rounded-full bg-maroon py-3 font-semibold text-white transition hover:bg-[#962d2d]"
         >
           Checkout
         </button>
@@ -206,7 +209,7 @@ export default function Checkout({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Your name"
-            className="w-full rounded border border-gray-600 bg-transparent px-3 py-2"
+            className={field}
           />
           <input
             value={phone}
@@ -214,14 +217,14 @@ export default function Checkout({
             placeholder="Mobile number (10 digits)"
             inputMode="numeric"
             maxLength={10}
-            className="w-full rounded border border-gray-600 bg-transparent px-3 py-2"
+            className={field}
           />
           <textarea
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             placeholder="Full delivery address"
             rows={3}
-            className="w-full rounded border border-gray-600 bg-transparent px-3 py-2"
+            className={field}
           />
 
           <div className="flex gap-2">
@@ -234,8 +237,10 @@ export default function Checkout({
               <button
                 key={key}
                 onClick={() => setMethod(key)}
-                className={`flex-1 rounded border py-2 text-sm ${
-                  method === key ? "border-orange-500 bg-orange-500 text-white" : "border-gray-500"
+                className={`flex-1 rounded-full border py-2 text-sm font-medium ${
+                  method === key
+                    ? "border-saffron bg-saffron text-ink"
+                    : "border-amber-200 bg-white text-ink/70"
                 }`}
               >
                 {label}
@@ -243,11 +248,11 @@ export default function Checkout({
             ))}
           </div>
 
-          {err && <p className="text-sm text-red-400">{err}</p>}
+          {err && <p className="text-sm text-red-600">{err}</p>}
           <button
             onClick={place}
             disabled={busy}
-            className="w-full rounded bg-orange-500 py-2 text-white disabled:opacity-50"
+            className="w-full rounded-full bg-maroon py-3 font-semibold text-white disabled:opacity-50"
           >
             {busy ? "Placing order..." : `Place order · ₹${total}`}
           </button>

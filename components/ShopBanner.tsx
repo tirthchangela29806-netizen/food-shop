@@ -16,14 +16,18 @@ export default function ShopBanner() {
   if (!status) return null;
 
   return (
-    <div
-      className={`mb-6 rounded border p-3 text-sm ${
-        status.open ? "border-green-600 text-green-400" : "border-red-500 text-red-400"
-      }`}
-    >
-      <p className="font-bold">{status.open ? "🟢 Open now" : "🔴 Closed now"}</p>
-      <p className="text-gray-300">{status.message}</p>
-      <p className="text-gray-400">{HOURS_TEXT}</p>
+    <div className="relative mx-auto -mt-6 max-w-xl px-4">
+      <div
+        className={`rounded-2xl border bg-white px-5 py-3 text-center shadow-lg ${
+          status.open ? "border-leaf/40" : "border-red-300"
+        }`}
+      >
+        <p className={`font-semibold ${status.open ? "text-leaf" : "text-red-600"}`}>
+          {status.open ? "🟢 Open now" : "🔴 Closed now"}{" "}
+          <span className="font-normal text-ink/70">· {status.message}</span>
+        </p>
+        <p className="mt-0.5 text-xs text-ink/60">{HOURS_TEXT}</p>
+      </div>
     </div>
   );
 }

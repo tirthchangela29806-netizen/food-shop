@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { supabase } from "../lib/supabase";
+import { SHOP_NAME, TAGLINE } from "../lib/config";
 import Shop from "../components/Shop";
 import ShopBanner from "../components/ShopBanner";
 
@@ -17,12 +18,27 @@ async function Menu() {
 
 export default function Home() {
   return (
-    <main className="mx-auto max-w-5xl p-8">
-      <h1 className="text-3xl font-bold mb-6">Shree Umiya Gathiya Rath</h1>
+    <div className="min-h-screen pb-24 md:pb-10">
+      <header className="bg-gradient-to-b from-maroon to-[#962d2d] text-white">
+        <div className="mx-auto max-w-5xl px-6 pb-14 pt-10 text-center">
+          <p className="text-xs uppercase tracking-[0.35em] text-saffron">Welcome to</p>
+          <h1 className="mt-2 font-display text-4xl font-bold md:text-5xl">{SHOP_NAME}</h1>
+          <p className="mt-3 text-white/80">{TAGLINE}</p>
+        </div>
+        <div className="h-2 bg-[repeating-linear-gradient(45deg,#f4a21b_0_10px,#7a1f1f_10px_20px)]" />
+      </header>
+
       <ShopBanner />
-      <Suspense fallback={<p>Loading menu...</p>}>
-        <Menu />
-      </Suspense>
-    </main>
+
+      <main className="mx-auto max-w-5xl px-4 py-8">
+        <Suspense fallback={<p className="text-center text-ink/60">Loading menu...</p>}>
+          <Menu />
+        </Suspense>
+      </main>
+
+      <footer className="border-t border-amber-200 py-6 text-center text-sm text-ink/60">
+        © {SHOP_NAME}
+      </footer>
+    </div>
   );
 }

@@ -7,6 +7,7 @@ export type MenuItem = {
   id: string;
   name: string;
   category: string;
+  image_url: string | null;
   price_250: number | null;
   price_500: number | null;
   price_1kg: number | null;
@@ -53,26 +54,32 @@ export default function Shop({ items }: { items: MenuItem[] }) {
     return [{ key, item, size, qty, price: priceOf(item, size) }];
   });
   const total = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
+  const cartCount = lines.reduce((n, l) => n + l.qty, 0);
 
   return (
     <div className="grid gap-8 md:grid-cols-3">
       {/* Menu */}
       <section className="md:col-span-2">
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search items..."
-          className="mb-4 w-full rounded border border-gray-600 bg-transparent px-4 py-2"
-        />
+        <div className="relative mb-5">
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2">🔍</span>
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search items..."
+            className="w-full rounded-full border border-amber-200 bg-white py-3 pl-11 pr-4 shadow-sm outline-none placeholder:text-ink/40 focus:ring-2 focus:ring-saffron"
+          />
+        </div>
 
         {categories.length > 2 && (
-          <div className="flex flex-wrap gap-2 mb-6">
+          <div className="mb-5 flex flex-wrap gap-2">
             {categories.map((c) => (
               <button
                 key={c}
                 onClick={() => setActive(c)}
-                className={`rounded-full px-4 py-1 border ${
-                  active === c ? "bg-orange-500 border-orange-500 text-white" : "border-gray-500"
+                className={`rounded-full border px-4 py-1 text-sm font-medium ${
+                  active === c
+                    ? "border-maroon bg-maroon text-white"
+                    : "border-amber-200 bg-white text-ink/70"
                 }`}
               >
                 {c}
@@ -81,40 +88,68 @@ export default function Shop({ items }: { items: MenuItem[] }) {
           </div>
         )}
 
-        <div className="space-y-3">
-          {shown.length === 0 && <p className="text-gray-400">No items found.</p>}
-          {shown.map((item) => {
-            const size = picked[item.id] ?? "250g";
-            return (
-              <div key={item.id} className="rounded-lg border border-gray-700 p-4">
-                <div className="flex items-center justify-between">
-                  <p className="font-semibold">{item.name}</p>
-                  {!item.in_stock && <span className="text-sm text-red-400">Out of stock</span>}
-                </div>
+        <h2 className="mb-4 font-display text-2xl font-bold text-maroon">
+          Our Menu{" "}
+          <span className="font-sans text-base font-normal text-ink/50">({shown.length} items)</span>
+        </h2>
 
-                {item.in_stock && (
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    {SIZES.filter((s) => item[s.field]).map((s) => (
-                      <button
-                        key={s.key}
-                        onClick={() => setPicked((p) => ({ ...p, [item.id]: s.key }))}
-                        className={`rounded border px-3 py-1 text-sm ${
-                          size === s.key
-                            ? "border-orange-500 bg-orange-500 text-white"
-                            : "border-gray-500"
-                        }`}
-                      >
-                        {s.key} · ₹{item[s.field]}
-                      </button>
-                    ))}
-                    <button
-                      onClick={() => add(`${item.id}|${size}`)}
-                      className="ml-auto rounded bg-green-600 px-4 py-1 text-white"
-                    >
-                      Add
-                    </button>
+        {shown.length === 0 && <p className="text-ink/60">No items found.</p>}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          {shown.map((item) => {
+            const available = SIZES.filter((s) => item[s.field]);
+            const size = picked[item.id] ?? available[0]?.key ?? "250g";
+            return (
+              <div
+                key={item.id}
+                className="flex flex-col overflow-hidden rounded-2xl border border-amber-100 bg-white shadow-sm transition hover:shadow-md"
+              >
+                {item.image_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={item.image_url} alt={item.name} className="h-36 w-full object-cover" />
+                ) : (
+                  <div className="flex h-24 items-center justify-center bg-gradient-to-br from-saffron/30 to-amber-100">
+                    <span className="font-display text-4xl font-bold text-saffron-dark/70">
+                      {item.name.charAt(0).toUpperCase()}
+                    </span>
                   </div>
                 )}
+
+                <div className="flex flex-1 flex-col p-4">
+                  <p className="text-lg font-semibold">{item.name}</p>
+
+                  {!item.in_stock ? (
+                    <span className="mt-2 inline-block w-fit rounded-full bg-red-100 px-3 py-1 text-xs font-medium text-red-700">
+                      Out of stock
+                    </span>
+                  ) : available.length === 0 ? (
+                    <span className="mt-2 text-sm text-ink/50">Price coming soon</span>
+                  ) : (
+                    <>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {available.map((s) => (
+                          <button
+                            key={s.key}
+                            onClick={() => setPicked((p) => ({ ...p, [item.id]: s.key }))}
+                            className={`rounded-full border px-3 py-1 text-xs font-medium ${
+                              size === s.key
+                                ? "border-saffron bg-saffron text-ink"
+                                : "border-amber-200 bg-amber-50 text-ink/70"
+                            }`}
+                          >
+                            {s.key} · ₹{item[s.field]}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        onClick={() => add(`${item.id}|${size}`)}
+                        className="mt-4 w-full rounded-full bg-maroon py-2 font-medium text-white transition hover:bg-[#962d2d]"
+                      >
+                        Add to cart · ₹{priceOf(item, size)}
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             );
           })}
@@ -122,24 +157,52 @@ export default function Shop({ items }: { items: MenuItem[] }) {
       </section>
 
       {/* Cart */}
-      <aside className="rounded-lg border border-gray-700 p-4 h-fit">
-        <h2 className="text-xl font-bold mb-4">Your Cart</h2>
-        {lines.length === 0 && <p className="text-gray-400">Cart is empty.</p>}
-        <div className="space-y-3">
+      <aside
+        id="cart"
+        className="h-fit scroll-mt-4 rounded-2xl border border-amber-200 bg-white p-5 shadow-md md:sticky md:top-4"
+      >
+        <h2 className="font-display text-2xl font-bold text-maroon">
+          Your Cart {cartCount > 0 && <span className="font-sans text-base">({cartCount})</span>}
+        </h2>
+
+        {lines.length === 0 && (
+          <p className="mt-3 text-sm text-ink/60">
+            Your cart is empty. Pick a size and tap “Add to cart”.
+          </p>
+        )}
+
+        <div className="mt-3 space-y-2">
           {lines.map((l) => (
-            <div key={l.key} className="flex items-center justify-between gap-2">
-              <span>
-                {l.item.name} <span className="text-gray-400">({l.size})</span>
-              </span>
-              <span className="flex items-center gap-2">
-                <button onClick={() => remove(l.key)} className="rounded border px-2">-</button>
-                {l.qty}
-                <button onClick={() => add(l.key)} className="rounded border px-2">+</button>
-              </span>
+            <div
+              key={l.key}
+              className="flex items-center justify-between gap-2 rounded-xl bg-amber-50 p-3"
+            >
+              <div className="text-sm">
+                <p className="font-medium">{l.item.name}</p>
+                <p className="text-xs text-ink/60">
+                  {l.size} · ₹{l.price}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => remove(l.key)}
+                  className="h-7 w-7 rounded-full border border-maroon/30 bg-white text-maroon"
+                >
+                  −
+                </button>
+                <span className="w-5 text-center text-sm font-semibold">{l.qty}</span>
+                <button
+                  onClick={() => add(l.key)}
+                  className="h-7 w-7 rounded-full border border-maroon/30 bg-white text-maroon"
+                >
+                  +
+                </button>
+              </div>
             </div>
           ))}
         </div>
-                <Checkout
+
+        <Checkout
           lines={lines.map((l) => ({
             name: l.item.name,
             size: l.size,
@@ -150,6 +213,19 @@ export default function Shop({ items }: { items: MenuItem[] }) {
           onDone={() => setCart({})}
         />
       </aside>
+
+      {/* Phone: floating cart bar */}
+      {cartCount > 0 && (
+        <a
+          href="#cart"
+          className="fixed inset-x-4 bottom-4 z-20 flex items-center justify-between rounded-full bg-maroon px-6 py-3 text-white shadow-xl md:hidden"
+        >
+          <span>
+            🛒 {cartCount} item{cartCount > 1 ? "s" : ""}
+          </span>
+          <span className="font-semibold">View cart · ₹{total}</span>
+        </a>
+      )}
     </div>
   );
 }

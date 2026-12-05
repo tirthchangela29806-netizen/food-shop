@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { supabase } from "../../../lib/supabase";
 
 type Line = { name: string; size: string; qty: number; price: number };
@@ -21,6 +22,14 @@ const STEPS = [
   { key: "delivered", label: "Delivered" },
 ];
 
+const MESSAGE: Record<string, string> = {
+  placed: "We have received your order.",
+  accepted: "Your order is accepted.",
+  preparing: "Your order is being prepared.",
+  out_for_delivery: "Your order is on the way!",
+  delivered: "Delivered. Enjoy!",
+};
+
 function TrackContent() {
   const params = useParams<{ id: string }>();
   const id = params.id;
@@ -38,66 +47,88 @@ function TrackContent() {
       setState("found");
     };
     load();
-    const timer = setInterval(load, 10000); // refresh every 10 seconds
+    const timer = setInterval(load, 10000);
     return () => clearInterval(timer);
   }, [id]);
 
-  if (state === "loading") return <p className="p-8">Loading...</p>;
+  if (state === "loading") return <p className="p-8 text-center text-ink/60">Loading...</p>;
   if (state === "missing" || !order)
-    return <p className="p-8">Order not found. Please check your link.</p>;
+    return <p className="p-8 text-center">Order not found. Please check your link.</p>;
 
   const current = STEPS.findIndex((s) => s.key === order.status);
 
   return (
-    <main className="mx-auto max-w-md p-6">
-      <h1 className="text-2xl font-bold">Track your order</h1>
-      <p className="mt-1 text-sm text-gray-400">
+    <main className="mx-auto max-w-md px-4 py-8">
+      <Link href="/" className="text-sm text-maroon underline">
+        ← Back to menu
+      </Link>
+      <h1 className="mt-3 font-display text-3xl font-bold text-maroon">Track your order</h1>
+      <p className="mt-1 text-sm text-ink/60">
         Order #{id.slice(0, 8).toUpperCase()} · {new Date(order.created_at).toLocaleString("en-IN")}
       </p>
 
       {order.status === "rejected" ? (
-        <p className="mt-6 rounded border border-red-500 p-4 text-red-400">
+        <p className="mt-6 rounded-2xl border border-red-300 bg-red-50 p-4 text-red-700">
           Sorry, we could not accept this order. Please call us or try again.
         </p>
       ) : (
-        <ol className="mt-6 space-y-4">
-          {STEPS.map((s, i) => (
-            <li key={s.key} className="flex items-center gap-3">
-              <span
-                className={`flex h-7 w-7 items-center justify-center rounded-full text-sm ${
-                  i <= current ? "bg-green-600 text-white" : "border border-gray-600 text-gray-500"
-                }`}
-              >
-                {i <= current ? "✓" : i + 1}
-              </span>
-              <span className={i === current ? "font-bold" : i < current ? "" : "text-gray-500"}>
-                {s.label}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <div className="mt-6 rounded-2xl border border-amber-200 bg-white p-5 shadow-sm">
+          <p className="mb-4 font-semibold text-leaf">{MESSAGE[order.status]}</p>
+          <ol className="space-y-4">
+            {STEPS.map((s, i) => (
+              <li key={s.key} className="flex items-center gap-3">
+                <span
+                  className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${
+                    i < current
+                      ? "bg-leaf text-white"
+                      : i === current
+                        ? "animate-pulse bg-saffron text-ink ring-4 ring-saffron/30"
+                        : "border border-amber-300 text-ink/40"
+                  }`}
+                >
+                  {i < current ? "✓" : i + 1}
+                </span>
+                <span
+                  className={
+                    i === current ? "font-bold" : i < current ? "text-ink/80" : "text-ink/40"
+                  }
+                >
+                  {s.label}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
       )}
 
-      <div className="mt-8 rounded-lg border border-gray-700 p-4">
-        <h2 className="mb-2 font-bold">Your items</h2>
-        <ul className="text-sm">
+      <div className="mt-6 rounded-2xl border border-amber-200 bg-white p-5 shadow-sm">
+        <h2 className="mb-2 font-display text-xl font-bold text-maroon">Your items</h2>
+        <ul className="space-y-1 text-sm">
           {order.items.map((l, i) => (
-            <li key={i}>
-              {l.qty} × {l.name} ({l.size}) — ₹{l.price * l.qty}
+            <li key={i} className="flex justify-between">
+              <span>
+                {l.qty} × {l.name} ({l.size})
+              </span>
+              <span>₹{l.price * l.qty}</span>
             </li>
           ))}
         </ul>
-        <p className="mt-3 font-bold">Total: ₹{order.total} (Cash on Delivery)</p>
+        <p className="mt-3 flex justify-between border-t border-amber-100 pt-3 font-bold">
+          <span>Total</span>
+          <span className="text-maroon">₹{order.total}</span>
+        </p>
       </div>
 
-      <p className="mt-4 text-xs text-gray-400">This page updates by itself every few seconds.</p>
+      <p className="mt-4 text-center text-xs text-ink/50">
+        This page updates by itself every few seconds.
+      </p>
     </main>
   );
 }
 
 export default function Track() {
   return (
-    <Suspense fallback={<p className="p-8">Loading...</p>}>
+    <Suspense fallback={<p className="p-8 text-center text-ink/60">Loading...</p>}>
       <TrackContent />
     </Suspense>
   );
