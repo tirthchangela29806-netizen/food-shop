@@ -14,6 +14,9 @@ type Order = {
   total: number;
   status: string;
   created_at: string;
+  payment_method: string;
+  payment_status: string;
+  upi_ref: string | null;
 };
 
 const FLOW = ["placed", "accepted", "preparing", "out_for_delivery", "delivered"];
@@ -91,6 +94,11 @@ export default function Admin() {
     setLoginError("");
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) setLoginError(error.message);
+  };
+
+  const markPaid = async (id: string) => {
+    await supabase.from("orders").update({ payment_status: "paid" }).eq("id", id);
+    load();
   };
 
   const setStatus = async (id: string, status: string) => {
@@ -197,7 +205,24 @@ export default function Admin() {
                 </li>
               ))}
             </ul>
-            <p className="mt-2 font-bold">Total: ₹{o.total} (Cash on Delivery)</p>
+                        <p className="mt-2 font-bold">Total: ₹{o.total}</p>
+            <p className="mt-1 text-sm">
+              {o.payment_method === "upi"
+                ? o.payment_status === "paid"
+                  ? "✅ Paid by UPI"
+                  : o.payment_status === "verifying"
+                    ? `🕒 UPI paid? Ref: ${o.upi_ref} (check your bank app)`
+                    : "⏳ UPI payment not done yet"
+                : "💵 Cash on Delivery"}
+            </p>
+            {o.payment_method === "upi" && o.payment_status !== "paid" && (
+              <button
+                onClick={() => markPaid(o.id)}
+                className="mt-2 rounded border border-green-600 px-3 py-1 text-sm text-green-400"
+              >
+                Mark as paid
+              </button>
+            )}
 
             {!isDone(o.status) && (
               <div className="mt-4 flex gap-2">
