@@ -143,7 +143,7 @@ export default function Shop({ items }: { items: MenuItem[] }) {
                       </div>
                       <button
                         onClick={() => add(`${item.id}|${size}`)}
-                        className="mt-4 w-full rounded-full bg-maroon py-2 font-medium text-white transition hover:bg-[#962d2d]"
+                        className="mt-4 w-full rounded-full bg-maroon py-2 font-medium text-white transition hover:bg-orange-700"
                       >
                         Add to cart · ₹{priceOf(item, size)}
                       </button>

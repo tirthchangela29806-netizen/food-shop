@@ -14,6 +14,9 @@ type Item = {
   in_stock: boolean;
 };
 
+const field =
+  "w-full rounded-xl border border-amber-200 bg-white px-3 py-2 outline-none placeholder:text-ink/40 focus:ring-2 focus:ring-saffron";
+
 export default function MenuManager() {
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const [items, setItems] = useState<Item[]>([]);
@@ -35,9 +38,9 @@ export default function MenuManager() {
     if (loggedIn) load();
   }, [loggedIn, load]);
 
-  const save = async (id: string, field: string, value: string | boolean) => {
+  const save = async (id: string, fieldName: string, value: string | boolean) => {
     let v: string | number | boolean | null;
-    if (field === "name") v = String(value).trim();
+    if (fieldName === "name") v = String(value).trim();
     else if (typeof value === "boolean") v = value;
     else v = value.trim() === "" ? null : Number(value);
 
@@ -45,11 +48,11 @@ export default function MenuManager() {
       setMsg("Please type a number.");
       return;
     }
-    if (field === "name" && v === "") {
+    if (fieldName === "name" && v === "") {
       setMsg("Name cannot be empty.");
       return;
     }
-    const { error } = await supabase.from("menu_items").update({ [field]: v }).eq("id", id);
+    const { error } = await supabase.from("menu_items").update({ [fieldName]: v }).eq("id", id);
     setMsg(error ? error.message : "Saved ✓");
     load();
   };
@@ -76,7 +79,7 @@ export default function MenuManager() {
     load();
   };
 
-    const addBulk = async () => {
+  const addBulk = async () => {
     const rows: {
       name: string;
       category: string;
@@ -138,60 +141,98 @@ export default function MenuManager() {
     load();
   };
 
-  if (loggedIn === null) return <p className="p-8">Loading...</p>;
+  if (loggedIn === null) return <p className="p-8 text-center text-ink/60">Loading...</p>;
   if (!loggedIn)
     return (
-      <p className="p-8">
-        Please <Link href="/admin" className="text-blue-400 underline">log in</Link> first.
+      <p className="p-8 text-center">
+        Please{" "}
+        <Link href="/admin" className="text-saffron-dark underline">
+          log in
+        </Link>{" "}
+        first.
       </p>
     );
 
-  const box = "w-full rounded border border-gray-600 bg-transparent px-2 py-1";
   const shown = items.filter((i) => i.name.toLowerCase().includes(search.toLowerCase()));
 
   return (
-    <main className="mx-auto max-w-3xl p-6">
+    <main className="mx-auto max-w-3xl px-4 py-6">
       <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Manage Menu ({items.length} items)</h1>
-        <Link href="/admin" className="rounded border border-gray-500 px-3 py-1 text-sm">
+        <h1 className="font-display text-2xl font-bold text-maroon">
+          Manage Menu ({items.length} items)
+        </h1>
+        <Link
+          href="/admin"
+          className="rounded-full border border-amber-300 px-4 py-2 text-sm text-ink/70"
+        >
           ← Orders
         </Link>
       </div>
 
-      {msg && <p className="mb-3 text-sm text-green-400">{msg}</p>}
+      {msg && (
+        <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm">
+          {msg}
+        </p>
+      )}
 
       {/* Add new item */}
-      <div className="mb-6 rounded-lg border border-orange-500 p-4">
+      <div className="mb-6 rounded-2xl border border-saffron bg-white p-5 shadow-sm">
         <h2 className="mb-3 font-bold">Add new item</h2>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          <input className={box} placeholder="Item name" value={nw.name}
-            onChange={(e) => setNw({ ...nw, name: e.target.value })} />
-          <input className={box} placeholder="250g price" inputMode="numeric" value={nw.p250}
-            onChange={(e) => setNw({ ...nw, p250: e.target.value })} />
-          <input className={box} placeholder="500g price" inputMode="numeric" value={nw.p500}
-            onChange={(e) => setNw({ ...nw, p500: e.target.value })} />
-          <input className={box} placeholder="1kg price" inputMode="numeric" value={nw.p1kg}
-            onChange={(e) => setNw({ ...nw, p1kg: e.target.value })} />
+          <input
+            className={field}
+            placeholder="Item name"
+            value={nw.name}
+            onChange={(e) => setNw({ ...nw, name: e.target.value })}
+          />
+          <input
+            className={field}
+            placeholder="250g price"
+            inputMode="numeric"
+            value={nw.p250}
+            onChange={(e) => setNw({ ...nw, p250: e.target.value })}
+          />
+          <input
+            className={field}
+            placeholder="500g price"
+            inputMode="numeric"
+            value={nw.p500}
+            onChange={(e) => setNw({ ...nw, p500: e.target.value })}
+          />
+          <input
+            className={field}
+            placeholder="1kg price"
+            inputMode="numeric"
+            value={nw.p1kg}
+            onChange={(e) => setNw({ ...nw, p1kg: e.target.value })}
+          />
         </div>
-        <button onClick={addItem} className="mt-3 rounded bg-orange-500 px-4 py-2 text-white">
+        <button
+          onClick={addItem}
+          className="mt-3 rounded-full bg-maroon px-5 py-2 font-medium text-white hover:bg-orange-700"
+        >
           Add item
         </button>
       </div>
 
-          {/* Add many items at once */}
-      <div className="mb-6 rounded-lg border border-gray-600 p-4">
+      {/* Add many items at once */}
+      <div className="mb-6 rounded-2xl border border-amber-200 bg-white p-5 shadow-sm">
         <h2 className="mb-1 font-bold">Add many items at once</h2>
-        <p className="mb-2 text-xs text-gray-400">
-          One item per line: name - 250g price - 500g price - 1kg price (write none if a size is not sold)
+        <p className="mb-2 text-xs text-ink/60">
+          One item per line: name - 250g price - 500g price - 1kg price (write none if a size is not
+          sold)
         </p>
         <textarea
           value={bulk}
           onChange={(e) => setBulk(e.target.value)}
           rows={6}
           placeholder={"Papdi - 110 - 210 - 400\nChavanu - 80 - 150 - 280"}
-          className={box}
+          className={field}
         />
-        <button onClick={addBulk} className="mt-3 rounded bg-orange-500 px-4 py-2 text-white">
+        <button
+          onClick={addBulk}
+          className="mt-3 rounded-full bg-maroon px-5 py-2 font-medium text-white hover:bg-orange-700"
+        >
           Add all items
         </button>
       </div>
@@ -200,16 +241,16 @@ export default function MenuManager() {
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         placeholder="Search items..."
-        className={`${box} mb-4 py-2`}
+        className={`${field} mb-4 rounded-full py-3`}
       />
 
       {/* Existing items */}
       <div className="space-y-3">
         {shown.map((i) => (
-          <div key={i.id} className="rounded-lg border border-gray-700 p-4">
+          <div key={i.id} className="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
             <input
               key={`n-${i.id}-${i.name}`}
-              className={`${box} mb-3 font-semibold`}
+              className={`${field} mb-3 font-semibold`}
               defaultValue={i.name}
               onBlur={(e) => e.target.value !== i.name && save(i.id, "name", e.target.value)}
             />
@@ -220,16 +261,16 @@ export default function MenuManager() {
                   ["price_500", "500g ₹", i.price_500],
                   ["price_1kg", "1kg ₹", i.price_1kg],
                 ] as const
-              ).map(([field, label, val]) => (
-                <label key={field} className="text-xs text-gray-400">
+              ).map(([f, label, val]) => (
+                <label key={f} className="text-xs text-ink/60">
                   {label}
                   <input
-                    key={`${field}-${i.id}-${val}`}
-                    className={`${box} mt-1 text-white`}
+                    key={`${f}-${i.id}-${val}`}
+                    className={`${field} mt-1 text-ink`}
                     inputMode="numeric"
                     defaultValue={val ?? ""}
                     onBlur={(e) =>
-                      e.target.value !== String(val ?? "") && save(i.id, field, e.target.value)
+                      e.target.value !== String(val ?? "") && save(i.id, f, e.target.value)
                     }
                   />
                 </label>
@@ -239,12 +280,13 @@ export default function MenuManager() {
               <label className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
+                  className="h-4 w-4 accent-orange-600"
                   checked={i.in_stock}
                   onChange={(e) => save(i.id, "in_stock", e.target.checked)}
                 />
                 In stock
               </label>
-              <button onClick={() => remove(i)} className="text-sm text-red-400">
+              <button onClick={() => remove(i)} className="text-sm text-red-600">
                 Delete
               </button>
             </div>

@@ -2,12 +2,12 @@
 @source "../components";
 
 @theme inline {
-  --color-cream: #fff7e6;
-  --color-ink: #3a2412;
-  --color-saffron: #f4a21b;
-  --color-saffron-dark: #c97a06;
-  --color-maroon: #7a1f1f;
-  --color-leaf: #2f7d32;
+  --color-cream: #ffffff; /* page background: white */
+  --color-ink: #2b1a0e; /* text colour */
+  --color-saffron: #ff9f1c; /* saffron: highlights and chips */
+  --color-saffron-dark: #e8590c;
+  --color-maroon: #e4570a; /* main orange (old name kept so other files keep working) */
+  --color-leaf: #2f7d32; /* green for "open" and "paid" */
   --font-sans: var(--font-poppins);
   --font-display: var(--font-playfair);
 }

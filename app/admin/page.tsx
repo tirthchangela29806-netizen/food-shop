@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 
 type Line = { name: string; size: string; qty: number; price: number };
@@ -34,6 +34,26 @@ const NEXT_BUTTON: Record<string, string> = {
   preparing: "Out for delivery",
   out_for_delivery: "Mark delivered",
 };
+const BADGE: Record<string, string> = {
+  placed: "bg-orange-100 text-orange-700",
+  accepted: "bg-blue-100 text-blue-700",
+  preparing: "bg-amber-100 text-amber-800",
+  out_for_delivery: "bg-purple-100 text-purple-700",
+  delivered: "bg-green-100 text-green-700",
+  rejected: "bg-red-100 text-red-700",
+};
+
+const field =
+  "w-full rounded-xl border border-amber-200 bg-white px-3 py-2 outline-none placeholder:text-ink/40 focus:ring-2 focus:ring-saffron";
+
+const payText = (o: Order) =>
+  o.payment_method === "upi"
+    ? o.payment_status === "paid"
+      ? "✅ Paid by UPI"
+      : o.payment_status === "verifying"
+        ? `🕒 UPI paid? Ref: ${o.upi_ref} (check your bank app)`
+        : "⏳ UPI payment not done yet"
+    : "💵 Cash on Delivery";
 
 const beep = () => {
   try {
@@ -96,40 +116,45 @@ export default function Admin() {
     if (error) setLoginError(error.message);
   };
 
-  const markPaid = async (id: string) => {
-    await supabase.from("orders").update({ payment_status: "paid" }).eq("id", id);
-    load();
-  };
-
   const setStatus = async (id: string, status: string) => {
     await supabase.from("orders").update({ status }).eq("id", id);
     load();
   };
 
-  if (loggedIn === null) return <p className="p-8">Loading...</p>;
+  const markPaid = async (id: string) => {
+    await supabase.from("orders").update({ payment_status: "paid" }).eq("id", id);
+    load();
+  };
+
+  if (loggedIn === null) return <p className="p-8 text-center text-ink/60">Loading...</p>;
 
   if (!loggedIn) {
     return (
-      <main className="mx-auto max-w-sm p-8">
-        <h1 className="mb-6 text-2xl font-bold">Owner Login</h1>
-        <div className="space-y-3">
-          <input
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email"
-            className="w-full rounded border border-gray-600 bg-transparent px-3 py-2"
-          />
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
-            className="w-full rounded border border-gray-600 bg-transparent px-3 py-2"
-          />
-          {loginError && <p className="text-sm text-red-400">{loginError}</p>}
-          <button onClick={login} className="w-full rounded bg-orange-500 py-2 text-white">
-            Login
-          </button>
+      <main className="mx-auto max-w-sm px-4 py-10">
+        <div className="rounded-2xl border border-amber-200 bg-white p-6 shadow-md">
+          <h1 className="mb-5 font-display text-2xl font-bold text-maroon">Owner Login</h1>
+          <div className="space-y-3">
+            <input
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Email"
+              className={field}
+            />
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Password"
+              className={field}
+            />
+            {loginError && <p className="text-sm text-red-600">{loginError}</p>}
+            <button
+              onClick={login}
+              className="w-full rounded-full bg-maroon py-3 font-semibold text-white hover:bg-orange-700"
+            >
+              Login
+            </button>
+          </div>
         </div>
       </main>
     );
@@ -140,85 +165,100 @@ export default function Admin() {
   const newCount = orders.filter((o) => o.status === "placed").length;
 
   return (
-    <main className="mx-auto max-w-3xl p-6">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">
-          Orders {newCount > 0 && <span className="text-orange-500">({newCount} new)</span>}
+    <main className="mx-auto max-w-3xl px-4 py-6">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-2xl font-bold text-maroon">
+          Orders {newCount > 0 && <span className="text-saffron-dark">({newCount} new)</span>}
         </h1>
-                <div className="flex gap-2">
-          <Link href="/admin/menu" className="rounded border border-gray-500 px-3 py-1 text-sm">
+        <div className="flex gap-2">
+          <Link
+            href="/admin/menu"
+            className="rounded-full bg-maroon px-4 py-2 text-sm font-medium text-white hover:bg-orange-700"
+          >
             Manage menu
           </Link>
           <button
             onClick={() => supabase.auth.signOut()}
-            className="rounded border border-gray-500 px-3 py-1 text-sm"
+            className="rounded-full border border-amber-300 px-4 py-2 text-sm text-ink/70"
           >
             Logout
           </button>
         </div>
       </div>
 
-      <div className="mb-4 flex gap-2">
-        <button
-          onClick={() => setShowHistory(false)}
-          className={`rounded-full border px-4 py-1 ${
-            !showHistory ? "border-orange-500 bg-orange-500 text-white" : "border-gray-500"
-          }`}
-        >
-          Active
-        </button>
-        <button
-          onClick={() => setShowHistory(true)}
-          className={`rounded-full border px-4 py-1 ${
-            showHistory ? "border-orange-500 bg-orange-500 text-white" : "border-gray-500"
-          }`}
-        >
-          History
-        </button>
+      <div className="mb-5 flex gap-2">
+        {(
+          [
+            [false, "Active"],
+            [true, "History"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={label}
+            onClick={() => setShowHistory(value)}
+            className={`rounded-full border px-5 py-1.5 text-sm font-medium ${
+              showHistory === value
+                ? "border-saffron bg-saffron text-ink"
+                : "border-amber-200 bg-white text-ink/70"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
-      {shown.length === 0 && <p className="text-gray-400">No orders here.</p>}
+      {shown.length === 0 && <p className="text-ink/60">No orders here.</p>}
 
       <div className="space-y-4">
         {shown.map((o) => (
-          <div key={o.id} className="rounded-lg border border-gray-700 p-4">
+          <div
+            key={o.id}
+            className={`rounded-2xl border bg-white p-5 shadow-sm ${
+              o.status === "placed" ? "border-saffron ring-2 ring-saffron/30" : "border-amber-100"
+            }`}
+          >
             <div className="flex items-center justify-between">
               <p className="font-bold">#{o.id.slice(0, 8).toUpperCase()}</p>
-              <span className="rounded bg-gray-700 px-2 py-1 text-xs">{LABEL[o.status] ?? o.status}</span>
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  BADGE[o.status] ?? "bg-gray-100 text-gray-700"
+                }`}
+              >
+                {LABEL[o.status] ?? o.status}
+              </span>
             </div>
-            <p className="mt-1 text-xs text-gray-400">
+            <p className="mt-1 text-xs text-ink/50">
               {new Date(o.created_at).toLocaleString("en-IN")}
             </p>
 
-            <p className="mt-3">
+            <p className="mt-3 font-medium">
               {o.customer_name} ·{" "}
-              <a href={`tel:${o.phone}`} className="text-blue-400 underline">
+              <a href={`tel:${o.phone}`} className="text-saffron-dark underline">
                 {o.phone}
               </a>
             </p>
-            <p className="text-sm text-gray-300">{o.address}</p>
+            <p className="text-sm text-ink/70">{o.address}</p>
 
-            <ul className="mt-3 text-sm">
+            <ul className="mt-3 space-y-1 rounded-xl bg-amber-50 p-3 text-sm">
               {o.items.map((l, i) => (
-                <li key={i}>
-                  {l.qty} × {l.name} ({l.size}) — ₹{l.price * l.qty}
+                <li key={i} className="flex justify-between">
+                  <span>
+                    {l.qty} × {l.name} ({l.size})
+                  </span>
+                  <span>₹{l.price * l.qty}</span>
                 </li>
               ))}
             </ul>
-                        <p className="mt-2 font-bold">Total: ₹{o.total}</p>
-            <p className="mt-1 text-sm">
-              {o.payment_method === "upi"
-                ? o.payment_status === "paid"
-                  ? "✅ Paid by UPI"
-                  : o.payment_status === "verifying"
-                    ? `🕒 UPI paid? Ref: ${o.upi_ref} (check your bank app)`
-                    : "⏳ UPI payment not done yet"
-                : "💵 Cash on Delivery"}
+
+            <p className="mt-3 flex justify-between text-lg font-bold">
+              <span>Total</span>
+              <span className="text-maroon">₹{o.total}</span>
             </p>
+            <p className="mt-1 text-sm">{payText(o)}</p>
             {o.payment_method === "upi" && o.payment_status !== "paid" && (
               <button
                 onClick={() => markPaid(o.id)}
-                className="mt-2 rounded border border-green-600 px-3 py-1 text-sm text-green-400"
+                className="mt-2 rounded-full border border-leaf px-4 py-1 text-sm font-medium text-leaf"
               >
                 Mark as paid
               </button>
@@ -228,14 +268,14 @@ export default function Admin() {
               <div className="mt-4 flex gap-2">
                 <button
                   onClick={() => setStatus(o.id, FLOW[FLOW.indexOf(o.status) + 1])}
-                  className="rounded bg-green-600 px-4 py-2 text-white"
+                  className="rounded-full bg-leaf px-5 py-2 font-medium text-white"
                 >
                   {NEXT_BUTTON[o.status]}
                 </button>
                 {o.status === "placed" && (
                   <button
                     onClick={() => setStatus(o.id, "rejected")}
-                    className="rounded border border-red-500 px-4 py-2 text-red-400"
+                    className="rounded-full border border-red-400 px-5 py-2 text-red-600"
                   >
                     Reject
                   </button>

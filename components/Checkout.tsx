@@ -199,7 +199,7 @@ export default function Checkout({
       {!open ? (
         <button
           onClick={() => setOpen(true)}
-          className="mt-4 w-full rounded-full bg-maroon py-3 font-semibold text-white transition hover:bg-[#962d2d]"
+          className="mt-4 w-full rounded-full bg-maroon py-3 font-semibold text-white transition hover:bg-orange-700"
         >
           Checkout
         </button>

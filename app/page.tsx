@@ -19,13 +19,13 @@ async function Menu() {
 export default function Home() {
   return (
     <div className="min-h-screen pb-24 md:pb-10">
-      <header className="bg-gradient-to-b from-maroon to-[#962d2d] text-white">
+      <header className="bg-gradient-to-br from-saffron to-maroon text-white">
         <div className="mx-auto max-w-5xl px-6 pb-14 pt-10 text-center">
-          <p className="text-xs uppercase tracking-[0.35em] text-saffron">Welcome to</p>
+          <p className="text-xs uppercase tracking-[0.35em] text-white/90">Welcome to</p>
           <h1 className="mt-2 font-display text-4xl font-bold md:text-5xl">{SHOP_NAME}</h1>
-          <p className="mt-3 text-white/80">{TAGLINE}</p>
+          <p className="mt-3 text-white/90">{TAGLINE}</p>
         </div>
-        <div className="h-2 bg-[repeating-linear-gradient(45deg,#f4a21b_0_10px,#7a1f1f_10px_20px)]" />
+        <div className="h-2 bg-[repeating-linear-gradient(45deg,#ffffff_0_10px,#ff9f1c_10px_20px)]" />
       </header>
 
       <ShopBanner />
