@@ -5,6 +5,7 @@ import { SHOP_NAME, TAGLINE } from "../lib/config";
 import Shop from "../components/Shop";
 import ShopBanner from "../components/ShopBanner";
 import AccountButton from "../components/AccountButton";
+import Link from "next/link";
 
 async function Menu() {
   await connection();
@@ -38,8 +39,17 @@ export default function Home() {
         </Suspense>
       </main>
 
-      <footer className="border-t border-amber-200 py-6 text-center text-sm text-ink/60">
-        © {SHOP_NAME}
+            <footer className="border-t border-amber-200 py-6 text-center text-sm text-ink/60">
+        <p>© {SHOP_NAME}</p>
+        <p className="mt-1">
+          <Link href="/privacy" className="underline">
+            Privacy Policy
+          </Link>{" "}
+          ·{" "}
+          <Link href="/terms" className="underline">
+            Terms of Service
+          </Link>
+        </p>
       </footer>
     </div>
   );
