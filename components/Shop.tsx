@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Checkout from "./Checkout";
 
 export type MenuItem = {
@@ -27,6 +27,23 @@ const priceOf = (item: MenuItem, size: string) => {
 
 export default function Shop({ items }: { items: MenuItem[] }) {
   const [cart, setCart] = useState<Record<string, number>>({});
+    const [cartLoaded, setCartLoaded] = useState(false);
+
+  // Remember the cart even if the customer goes to the login page
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("cart");
+      if (saved) setCart(JSON.parse(saved));
+    } catch {}
+    setCartLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!cartLoaded) return;
+    try {
+      localStorage.setItem("cart", JSON.stringify(cart));
+    } catch {}
+  }, [cart, cartLoaded]);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [search, setSearch] = useState("");
   const [active, setActive] = useState("All");

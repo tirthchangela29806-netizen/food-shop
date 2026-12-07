@@ -32,12 +32,15 @@ export default function Checkout({
   const [placed, setPlaced] = useState<{ id: string; total: number; method: Method } | null>(null);
   const [ref, setRef] = useState("");
   const [refSent, setRefSent] = useState(false);
-    const [userId, setUserId] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [status, setStatus] = useState<ReturnType<typeof shopStatus> | null>(null);
 
   useEffect(() => {
     const loadProfile = async () => {
       const { data: s } = await supabase.auth.getSession();
       const user = s.session?.user;
+      setAuthReady(true);
       if (!user) return;
       setUserId(user.id);
       const { data: p } = await supabase
@@ -45,15 +48,14 @@ export default function Checkout({
         .select("name, phone, address")
         .eq("id", user.id)
         .maybeSingle();
+      setName(p?.name ?? (user.user_metadata?.full_name as string | undefined) ?? "");
       if (p) {
-        setName(p.name ?? "");
         setPhone(p.phone ?? "");
         setAddress(p.address ?? "");
       }
     };
     loadProfile();
   }, []);
-  const [status, setStatus] = useState<ReturnType<typeof shopStatus> | null>(null);
 
   useEffect(() => {
     const update = () => setStatus(shopStatus());
@@ -63,6 +65,10 @@ export default function Checkout({
   }, []);
 
   const place = async () => {
+    if (!userId) {
+      setErr("Please login first.");
+      return;
+    }
     if (!shopStatus().open) {
       setErr("Sorry, the shop is closed right now. " + HOURS_TEXT);
       return;
@@ -80,6 +86,7 @@ export default function Checkout({
     const id = crypto.randomUUID();
     const { error } = await supabase.from("orders").insert({
       id,
+      user_id: userId,
       customer_name: name.trim(),
       phone: phone.trim(),
       address: address.trim(),
@@ -87,24 +94,19 @@ export default function Checkout({
       total,
       payment_method: method,
       payment_status: "pending",
-      user_id: userId,
     });
     setBusy(false);
     if (error) {
       setErr("Could not place order: " + error.message);
       return;
     }
-
-        if (userId) {
-      await supabase.from("profiles").upsert({
-        id: userId,
-        name: name.trim(),
-        phone: phone.trim(),
-        address: address.trim(),
-        updated_at: new Date().toISOString(),
-      });
-    }
-
+    await supabase.from("profiles").upsert({
+      id: userId,
+      name: name.trim(),
+      phone: phone.trim(),
+      address: address.trim(),
+      updated_at: new Date().toISOString(),
+    });
     setPlaced({ id, total, method });
     setOpen(false);
     onDone();
@@ -222,6 +224,28 @@ export default function Checkout({
     );
   }
 
+  // Not logged in
+  if (authReady && !userId) {
+    return (
+      <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm">
+        <p className="flex justify-between text-lg font-bold">
+          <span>Total</span>
+          <span className="text-maroon">₹{total}</span>
+        </p>
+        <p className="mt-3 font-semibold">Please login to place your order</p>
+        <p className="mt-1 text-ink/70">
+          Your cart is saved. Login or create a free account, then come back and checkout.
+        </p>
+        <Link
+          href="/account"
+          className="mt-3 block rounded-full bg-maroon py-3 text-center font-semibold text-white hover:bg-orange-700"
+        >
+          Login / Sign up
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="mt-4 border-t border-amber-200 pt-4">
       <p className="flex justify-between text-lg font-bold">
@@ -238,15 +262,6 @@ export default function Checkout({
         </button>
       ) : (
         <div className="mt-4 space-y-3">
-                    {!userId && (
-            <p className="rounded-xl bg-amber-50 p-3 text-sm">
-              Have an account?{" "}
-              <Link href="/account" className="font-semibold text-maroon underline">
-                Login or sign up
-              </Link>{" "}
-              to save your details and see your past orders.
-            </p>
-          )}
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}

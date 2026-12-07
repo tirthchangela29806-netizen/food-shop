@@ -12,6 +12,8 @@ type OrderRow = {
   items: { name: string; size: string; qty: number }[];
 };
 
+type Mode = "login" | "signup" | "forgot";
+
 const LABEL: Record<string, string> = {
   placed: "Placed",
   accepted: "Accepted",
@@ -27,7 +29,7 @@ const field =
 export default function Account() {
   const [userId, setUserId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -38,14 +40,14 @@ export default function Account() {
   const [busy, setBusy] = useState(false);
   const [orders, setOrders] = useState<OrderRow[]>([]);
 
-  const loadAccount = useCallback(async (uid: string) => {
+  const loadAccount = useCallback(async (uid: string, fallbackName: string) => {
     const { data: p } = await supabase
       .from("profiles")
       .select("name, phone, address")
       .eq("id", uid)
       .maybeSingle();
+    setName(p?.name ?? fallbackName);
     if (p) {
-      setName(p.name ?? "");
       setPhone(p.phone ?? "");
       setAddress(p.address ?? "");
     }
@@ -62,17 +64,23 @@ export default function Account() {
       const u = data.session?.user;
       setUserId(u?.id ?? null);
       setReady(true);
-      if (u) loadAccount(u.id);
+      if (u) loadAccount(u.id, (u.user_metadata?.full_name as string | undefined) ?? "");
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
       setTimeout(() => {
         const u = session?.user;
         setUserId(u?.id ?? null);
-        if (u) loadAccount(u.id);
+        if (u) loadAccount(u.id, (u.user_metadata?.full_name as string | undefined) ?? "");
       }, 0);
     });
     return () => sub.subscription.unsubscribe();
   }, [loadAccount]);
+
+  const switchMode = (m: Mode) => {
+    setMode(m);
+    setErr("");
+    setMsg("");
+  };
 
   const submit = async () => {
     setErr("");
@@ -107,7 +115,7 @@ export default function Account() {
         });
         setPassword("");
       } else {
-        setMsg("Account created. Please check your email to confirm, then login.");
+        setMsg("Account created. Please check your email (and Spam folder) to confirm, then login.");
       }
     } else {
       const { error } = await supabase.auth.signInWithPassword({
@@ -118,6 +126,32 @@ export default function Account() {
       else setPassword("");
     }
     setBusy(false);
+  };
+
+  const googleLogin = async () => {
+    setErr("");
+    setMsg("");
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/account` },
+    });
+    if (error) setErr(error.message);
+  };
+
+  const sendReset = async () => {
+    setErr("");
+    setMsg("");
+    if (!email.trim()) {
+      setErr("Please enter your email.");
+      return;
+    }
+    setBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setBusy(false);
+    if (error) setErr(error.message);
+    else setMsg("If this email has an account, we have sent a link to reset your password. Please check your Spam folder too.");
   };
 
   const saveProfile = async () => {
@@ -160,36 +194,54 @@ export default function Account() {
       {!userId ? (
         <div className="mt-4 rounded-2xl border border-amber-200 bg-white p-6 shadow-md">
           <h1 className="font-display text-3xl font-bold text-maroon">
-            {mode === "login" ? "Welcome back" : "Create your account"}
+            {mode === "login"
+              ? "Welcome back"
+              : mode === "signup"
+                ? "Create your account"
+                : "Reset your password"}
           </h1>
           <p className="mt-1 text-sm text-ink/60">
-            Save your details and see your past orders.
+            {mode === "forgot"
+              ? "We will email you a link to set a new password."
+              : "Save your details and see your past orders."}
           </p>
 
-          <div className="mt-4 flex gap-2">
-            {(
-              [
-                ["login", "Login"],
-                ["signup", "Sign up"],
-              ] as const
-            ).map(([key, label]) => (
+          {mode !== "forgot" && (
+            <>
+              <div className="mt-4 flex gap-2">
+                {(
+                  [
+                    ["login", "Login"],
+                    ["signup", "Sign up"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    onClick={() => switchMode(key)}
+                    className={`flex-1 rounded-full border py-2 text-sm font-medium ${
+                      mode === key
+                        ? "border-saffron bg-saffron text-ink"
+                        : "border-amber-200 bg-white text-ink/70"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
               <button
-                key={key}
-                onClick={() => {
-                  setMode(key);
-                  setErr("");
-                  setMsg("");
-                }}
-                className={`flex-1 rounded-full border py-2 text-sm font-medium ${
-                  mode === key
-                    ? "border-saffron bg-saffron text-ink"
-                    : "border-amber-200 bg-white text-ink/70"
-                }`}
+                onClick={googleLogin}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-amber-300 bg-white py-3 font-medium"
               >
-                {label}
+                <span className="text-lg font-bold text-[#4285F4]">G</span> Continue with Google
               </button>
-            ))}
-          </div>
+              <div className="my-4 flex items-center gap-3 text-xs text-ink/40">
+                <span className="h-px flex-1 bg-amber-200" />
+                or
+                <span className="h-px flex-1 bg-amber-200" />
+              </div>
+            </>
+          )}
 
           <div className="mt-4 space-y-3">
             {mode === "signup" && (
@@ -217,26 +269,64 @@ export default function Account() {
               type="email"
               className={field}
             />
-            <input
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password (at least 6 characters)"
-              type="password"
-              className={field}
-            />
+            {mode !== "forgot" && (
+              <input
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password (at least 6 characters)"
+                type="password"
+                className={field}
+              />
+            )}
+
+            {mode === "login" && (
+              <button
+                onClick={() => switchMode("forgot")}
+                className="text-sm text-maroon underline"
+              >
+                Forgot password?
+              </button>
+            )}
+
             {err && <p className="text-sm text-red-600">{err}</p>}
             {msg && <p className="text-sm text-leaf">{msg}</p>}
-            <button
-              onClick={submit}
-              disabled={busy}
-              className="w-full rounded-full bg-maroon py-3 font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
-            >
-              {busy ? "Please wait..." : mode === "login" ? "Login" : "Create account"}
-            </button>
+
+            {mode === "forgot" ? (
+              <>
+                <button
+                  onClick={sendReset}
+                  disabled={busy}
+                  className="w-full rounded-full bg-maroon py-3 font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
+                >
+                  {busy ? "Please wait..." : "Send reset link"}
+                </button>
+                <button
+                  onClick={() => switchMode("login")}
+                  className="w-full text-sm text-ink/60 underline"
+                >
+                  ← Back to login
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={submit}
+                disabled={busy}
+                className="w-full rounded-full bg-maroon py-3 font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
+              >
+                {busy ? "Please wait..." : mode === "login" ? "Login" : "Create account"}
+              </button>
+            )}
           </div>
         </div>
       ) : (
         <>
+          <Link
+            href="/"
+            className="mt-4 block rounded-full bg-saffron py-3 text-center font-semibold text-ink"
+          >
+            Continue to shop
+          </Link>
+
           <div className="mt-4 rounded-2xl border border-amber-200 bg-white p-6 shadow-md">
             <h1 className="font-display text-3xl font-bold text-maroon">My account</h1>
             <p className="mt-1 text-sm text-ink/60">
@@ -282,9 +372,7 @@ export default function Account() {
           </div>
 
           <h2 className="mb-3 mt-8 font-display text-2xl font-bold text-maroon">My orders</h2>
-          {orders.length === 0 && (
-            <p className="text-sm text-ink/60">You have no orders yet.</p>
-          )}
+          {orders.length === 0 && <p className="text-sm text-ink/60">You have no orders yet.</p>}
           <div className="space-y-3">
             {orders.map((o) => (
               <div
