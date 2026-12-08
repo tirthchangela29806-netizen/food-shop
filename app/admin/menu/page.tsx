@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../../../lib/supabase";
+import PhotoUpload from "../../../components/PhotoUpload";
 
 type Item = {
   id: string;
@@ -12,6 +13,7 @@ type Item = {
   price_500: number | null;
   price_1kg: number | null;
   in_stock: boolean;
+  image_url: string | null;
 };
 
 const field =
@@ -261,6 +263,7 @@ export default function MenuManager() {
               defaultValue={i.name}
               onBlur={(e) => e.target.value !== i.name && save(i.id, "name", e.target.value)}
             />
+            <PhotoUpload id={i.id} url={i.image_url} onDone={load} />
             <div className="grid grid-cols-3 gap-2">
               {(
                 [

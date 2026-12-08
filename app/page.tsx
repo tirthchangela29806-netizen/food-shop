@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import Link from "next/link";
 import { supabase } from "../lib/supabase";
-import { SHOP_NAME, TAGLINE } from "../lib/config";
+import { SHOP_NAME, TAGLINE, CONTACT_EMAIL } from "../lib/config";
+import { HOURS_TEXT } from "../lib/hours";
 import Shop from "../components/Shop";
 import ShopBanner from "../components/ShopBanner";
 import AccountButton from "../components/AccountButton";
-import Link from "next/link";
 
 async function Menu() {
   await connection();
@@ -18,38 +19,82 @@ async function Menu() {
   return <Shop items={data ?? []} />;
 }
 
+const PERKS = ["⚡ Easy online ordering", "📍 Live order tracking", "💳 UPI or cash on delivery"];
+
 export default function Home() {
   return (
-    <div className="min-h-screen pb-24 md:pb-10">
-      <header className="relative bg-gradient-to-br from-saffron to-maroon text-white">
+    <div className="min-h-screen">
+      <header className="relative overflow-hidden bg-gradient-to-br from-saffron via-orange-500 to-maroon text-white">
+        <div className="pointer-events-none absolute -left-10 top-10 h-40 w-40 rounded-full bg-white/10" />
+        <div className="pointer-events-none absolute -right-8 bottom-16 h-52 w-52 rounded-full bg-white/10" />
         <AccountButton />
-        <div className="mx-auto max-w-5xl px-6 pb-14 pt-16 text-center">
-          <p className="text-xs uppercase tracking-[0.35em] text-white/90">Welcome to</p>
+
+        <div className="relative mx-auto max-w-5xl px-6 pb-14 pt-16 text-center">
+          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border-4 border-white/70 bg-white font-display text-4xl font-bold text-maroon shadow-lg">
+            {SHOP_NAME.charAt(0)}
+          </div>
+          <p className="mt-5 text-xs uppercase tracking-[0.35em] text-white/90">Welcome to</p>
           <h1 className="mt-2 font-display text-4xl font-bold md:text-5xl">{SHOP_NAME}</h1>
           <p className="mt-3 text-white/90">{TAGLINE}</p>
+
+          <a
+            href="#menu"
+            className="mt-6 inline-block rounded-full bg-white px-8 py-3 font-semibold text-maroon shadow-lg transition hover:scale-105"
+          >
+            Order now
+          </a>
+
+          <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs">
+            {PERKS.map((p) => (
+              <span key={p} className="rounded-full bg-white/20 px-3 py-1">
+                {p}
+              </span>
+            ))}
+          </div>
         </div>
-        <div className="h-2 bg-[repeating-linear-gradient(45deg,#ffffff_0_10px,#ff9f1c_10px_20px)]" />
+
+        <svg
+          className="block h-10 w-full"
+          viewBox="0 0 1440 60"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M0,30 C240,60 480,0 720,30 C960,60 1200,0 1440,30 L1440,60 L0,60 Z"
+            fill="#ffffff"
+          />
+        </svg>
       </header>
 
       <ShopBanner />
 
-      <main className="mx-auto max-w-5xl px-4 py-8">
+      <main id="menu" className="mx-auto max-w-5xl scroll-mt-4 px-4 py-8">
         <Suspense fallback={<p className="text-center text-ink/60">Loading menu...</p>}>
           <Menu />
         </Suspense>
       </main>
 
-            <footer className="border-t border-amber-200 py-6 text-center text-sm text-ink/60">
-        <p>© {SHOP_NAME}</p>
-        <p className="mt-1">
-          <Link href="/privacy" className="underline">
-            Privacy Policy
-          </Link>{" "}
-          ·{" "}
-          <Link href="/terms" className="underline">
-            Terms of Service
-          </Link>
-        </p>
+      <footer className="mt-10 bg-ink text-white/80">
+        <div className="mx-auto max-w-5xl px-6 pb-24 pt-8 text-center text-sm md:pb-8">
+          <p className="font-display text-2xl font-bold text-white">{SHOP_NAME}</p>
+          <p className="mt-2">{HOURS_TEXT}</p>
+          <p className="mt-1">
+            Email:{" "}
+            <a href={`mailto:${CONTACT_EMAIL}`} className="underline">
+              {CONTACT_EMAIL}
+            </a>
+          </p>
+          <p className="mt-3">
+            <Link href="/privacy" className="underline">
+              Privacy Policy
+            </Link>{" "}
+            ·{" "}
+            <Link href="/terms" className="underline">
+              Terms of Service
+            </Link>
+          </p>
+          <p className="mt-4 text-xs text-white/50">© {SHOP_NAME}</p>
+        </div>
       </footer>
     </div>
   );

@@ -27,7 +27,10 @@ const priceOf = (item: MenuItem, size: string) => {
 
 export default function Shop({ items }: { items: MenuItem[] }) {
   const [cart, setCart] = useState<Record<string, number>>({});
-    const [cartLoaded, setCartLoaded] = useState(false);
+  const [cartLoaded, setCartLoaded] = useState(false);
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const [search, setSearch] = useState("");
+  const [active, setActive] = useState("All");
 
   // Remember the cart even if the customer goes to the login page
   useEffect(() => {
@@ -44,9 +47,6 @@ export default function Shop({ items }: { items: MenuItem[] }) {
       localStorage.setItem("cart", JSON.stringify(cart));
     } catch {}
   }, [cart, cartLoaded]);
-  const [picked, setPicked] = useState<Record<string, string>>({});
-  const [search, setSearch] = useState("");
-  const [active, setActive] = useState("All");
 
   const categories = ["All", ...Array.from(new Set(items.map((i) => i.category)))];
   const shown = items.filter(
@@ -112,36 +112,57 @@ export default function Shop({ items }: { items: MenuItem[] }) {
 
         {shown.length === 0 && <p className="text-ink/60">No items found.</p>}
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           {shown.map((item) => {
             const available = SIZES.filter((s) => item[s.field]);
             const size = picked[item.id] ?? available[0]?.key ?? "250g";
+            const minPrice =
+              available.length > 0
+                ? Math.min(...available.map((s) => Number(item[s.field])))
+                : null;
             return (
               <div
                 key={item.id}
-                className="flex flex-col overflow-hidden rounded-2xl border border-amber-100 bg-white shadow-sm transition hover:shadow-md"
+                className="fade-up group flex flex-col overflow-hidden rounded-2xl border border-amber-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
               >
-                {item.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.image_url} alt={item.name} className="h-36 w-full object-cover" />
-                ) : (
-                  <div className="flex h-24 items-center justify-center bg-gradient-to-br from-saffron/30 to-amber-100">
-                    <span className="font-display text-4xl font-bold text-saffron-dark/70">
-                      {item.name.charAt(0).toUpperCase()}
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-gradient-to-br from-saffron/30 to-amber-100">
+                  {item.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={item.image_url}
+                      alt={item.name}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <span className="font-display text-5xl font-bold text-saffron-dark/60">
+                        {item.name.charAt(0).toUpperCase()}
+                      </span>
+                    </div>
+                  )}
+                  {item.in_stock && minPrice !== null && (
+                    <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-maroon shadow">
+                      From ₹{minPrice}
                     </span>
-                  </div>
-                )}
+                  )}
+                  {!item.in_stock && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                      <span className="rounded-full bg-red-600 px-4 py-1 text-sm font-semibold text-white">
+                        Out of stock
+                      </span>
+                    </div>
+                  )}
+                </div>
 
                 <div className="flex flex-1 flex-col p-4">
                   <p className="text-lg font-semibold">{item.name}</p>
 
-                  {!item.in_stock ? (
-                    <span className="mt-2 inline-block w-fit rounded-full bg-red-100 px-3 py-1 text-xs font-medium text-red-700">
-                      Out of stock
-                    </span>
-                  ) : available.length === 0 ? (
+                  {item.in_stock && available.length === 0 && (
                     <span className="mt-2 text-sm text-ink/50">Price coming soon</span>
-                  ) : (
+                  )}
+
+                  {item.in_stock && available.length > 0 && (
                     <>
                       <div className="mt-3 flex flex-wrap gap-2">
                         {available.map((s) => (
