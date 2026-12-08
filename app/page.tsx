@@ -19,7 +19,7 @@ async function Menu() {
   return <Shop items={data ?? []} />;
 }
 
-const PERKS = ["⚡ Easy online ordering", "📍 Live order tracking", "💳 UPI or cash on delivery"];
+const PERKS = ["⭐ Since 1999", "📍 Live order tracking", "💳 UPI or cash on delivery"];
 
 export default function Home() {
   return (
@@ -30,12 +30,12 @@ export default function Home() {
         <AccountButton />
 
         <div className="relative mx-auto max-w-5xl px-6 pb-14 pt-16 text-center">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border-4 border-white/70 bg-white font-display text-4xl font-bold text-maroon shadow-lg">
-            {SHOP_NAME.charAt(0)}
+          <h1 className="sr-only">{SHOP_NAME}</h1>
+          <div className="mx-auto flex h-40 w-40 items-center justify-center overflow-hidden rounded-full bg-white shadow-xl ring-4 ring-white/60">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.jpg" alt={SHOP_NAME} className="h-36 w-36 object-contain" />
           </div>
-          <p className="mt-5 text-xs uppercase tracking-[0.35em] text-white/90">Welcome to</p>
-          <h1 className="mt-2 font-display text-4xl font-bold md:text-5xl">{SHOP_NAME}</h1>
-          <p className="mt-3 text-white/90">{TAGLINE}</p>
+          <p className="mt-5 text-lg text-white/95">{TAGLINE}</p>
 
           <a
             href="#menu"
@@ -77,6 +77,7 @@ export default function Home() {
       <footer className="mt-10 bg-ink text-white/80">
         <div className="mx-auto max-w-5xl px-6 pb-24 pt-8 text-center text-sm md:pb-8">
           <p className="font-display text-2xl font-bold text-white">{SHOP_NAME}</p>
+          <p className="mt-1 text-xs text-white/60">Since 1999</p>
           <p className="mt-2">{HOURS_TEXT}</p>
           <p className="mt-1">
             Email:{" "}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
+import ShopSwitch from "../../components/ShopSwitch";
 
 type Line = { name: string; size: string; qty: number; price: number };
 type Order = {
@@ -195,6 +196,7 @@ export default function Admin() {
         </div>
       </div>
 
+      <ShopSwitch />
       <div className="mb-5 flex gap-2">
         {(
           [

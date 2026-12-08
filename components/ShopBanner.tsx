@@ -1,18 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { shopStatus, HOURS_TEXT } from "../lib/hours";
+import { HOURS_TEXT } from "../lib/hours";
+import { useShopStatus } from "./useShopStatus";
 
 export default function ShopBanner() {
-  const [status, setStatus] = useState<ReturnType<typeof shopStatus> | null>(null);
-
-  useEffect(() => {
-    const update = () => setStatus(shopStatus());
-    update();
-    const timer = setInterval(update, 30000);
-    return () => clearInterval(timer);
-  }, []);
-
+  const status = useShopStatus();
   if (!status) return null;
 
   return (

@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { supabase } from "../lib/supabase";
-import { shopStatus, HOURS_TEXT } from "../lib/hours";
+import { HOURS_TEXT } from "../lib/hours";
 import { UPI_ID, SHOP_NAME } from "../lib/config";
+import { useShopStatus } from "./useShopStatus";
 
 type Line = { name: string; size: string; qty: number; price: number };
 type Method = "upi" | "cod";
@@ -34,7 +35,7 @@ export default function Checkout({
   const [refSent, setRefSent] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [status, setStatus] = useState<ReturnType<typeof shopStatus> | null>(null);
+  const status = useShopStatus();
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -57,20 +58,13 @@ export default function Checkout({
     loadProfile();
   }, []);
 
-  useEffect(() => {
-    const update = () => setStatus(shopStatus());
-    update();
-    const timer = setInterval(update, 30000);
-    return () => clearInterval(timer);
-  }, []);
-
   const place = async () => {
     if (!userId) {
       setErr("Please login first.");
       return;
     }
-    if (!shopStatus().open) {
-      setErr("Sorry, the shop is closed right now. " + HOURS_TEXT);
+    if (status && !status.open) {
+      setErr("Sorry, the shop is closed right now. " + status.message + " " + HOURS_TEXT);
       return;
     }
     if (!name.trim() || !address.trim()) {
@@ -107,6 +101,12 @@ export default function Checkout({
       address: address.trim(),
       updated_at: new Date().toISOString(),
     });
+    // Email alert to the shop (runs quietly in the background)
+    fetch("/api/notify-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId: id }),
+    }).catch(() => {});
     setPlaced({ id, total, method });
     setOpen(false);
     onDone();
