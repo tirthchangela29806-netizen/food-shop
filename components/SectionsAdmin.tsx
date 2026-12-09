@@ -125,6 +125,7 @@ export function useSections(enabled: boolean) {
     deleteSection,
     toggle,
     bulk,
+    reload: load,
   };
 }
 
@@ -282,6 +283,46 @@ export function BulkTag({ sec, ids }: { sec: SectionsApi; ids: string[] }) {
         >
           Remove
         </button>
+      </div>
+    </div>
+  );
+}
+
+// Section buttons used when adding new items
+export function SectionPicker({
+  sec,
+  value,
+  onChange,
+}: {
+  sec: SectionsApi;
+  value: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  if (sec.sections.length === 0) return null;
+  return (
+    <div className="mt-3">
+      <p className="mb-1 text-xs text-ink/60">
+        Put the new item(s) in these sections (optional):
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {sec.sections.map((s) => {
+          const on = value.includes(s.id);
+          return (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => onChange(on ? value.filter((x) => x !== s.id) : [...value, s.id])}
+              className={`rounded-full border px-3 py-1 text-xs font-medium ${
+                on
+                  ? "border-saffron bg-saffron text-ink"
+                  : "border-amber-200 bg-amber-50 text-ink/60"
+              }`}
+            >
+              {on ? "✓ " : ""}
+              {s.name}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

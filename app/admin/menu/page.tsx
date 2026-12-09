@@ -4,12 +4,18 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../../../lib/supabase";
 import PhotoUpload from "../../../components/PhotoUpload";
-import { useSections, SectionsManager, ItemSectionChips, BulkTag } from "../../../components/SectionsAdmin";
+import {
+  useSections,
+  SectionsManager,
+  ItemSectionChips,
+  BulkTag,
+  SectionPicker,
+} from "../../../components/SectionsAdmin";
 
 type Item = {
   id: string;
   name: string;
-  category: string;
+  category: string | null;
   price_250: number | null;
   price_500: number | null;
   price_1kg: number | null;
@@ -26,7 +32,9 @@ export default function MenuManager() {
   const [msg, setMsg] = useState("");
   const [search, setSearch] = useState("");
   const [nw, setNw] = useState({ name: "", p250: "", p500: "", p1kg: "" });
+  const [newSecs, setNewSecs] = useState<string[]>([]);
   const [bulk, setBulk] = useState("");
+  const [bulkSecs, setBulkSecs] = useState<string[]>([]);
   const sec = useSections(loggedIn === true);
 
   const load = useCallback(async () => {
@@ -34,7 +42,7 @@ export default function MenuManager() {
     setItems((data as Item[]) ?? []);
   }, []);
 
-    useEffect(() => {
+  useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
       if (!data.session) {
         setLoggedIn(false);
@@ -74,20 +82,37 @@ export default function MenuManager() {
       return;
     }
     const num = (s: string) => (s.trim() === "" ? null : Number(s));
-    const { error } = await supabase.from("menu_items").insert({
-      name: nw.name.trim(),
-      category: "Main",
-      price_250: num(nw.p250),
-      price_500: num(nw.p500),
-      price_1kg: num(nw.p1kg),
-    });
-    if (error) {
-      setMsg(error.message);
+    const { data, error } = await supabase
+      .from("menu_items")
+      .insert({
+        name: nw.name.trim(),
+        category: "Main",
+        price_250: num(nw.p250),
+        price_500: num(nw.p500),
+        price_1kg: num(nw.p1kg),
+      })
+      .select("id")
+      .single();
+    if (error || !data) {
+      setMsg(error?.message ?? "Could not add the item.");
       return;
     }
+    if (newSecs.length > 0) {
+      const { error: e2 } = await supabase
+        .from("item_sections")
+        .insert(newSecs.map((section_id) => ({ item_id: data.id, section_id })));
+      if (e2) {
+        setMsg("Item added, but the sections were not saved: " + e2.message);
+        load();
+        sec.reload();
+        return;
+      }
+    }
     setNw({ name: "", p250: "", p500: "", p1kg: "" });
+    setNewSecs([]);
     setMsg("Item added ✓");
     load();
+    sec.reload();
   };
 
   const addBulk = async () => {
@@ -135,14 +160,29 @@ export default function MenuManager() {
       setMsg("Nothing to add. Please paste your list first.");
       return;
     }
-    const { error } = await supabase.from("menu_items").insert(rows);
+    const { data, error } = await supabase.from("menu_items").insert(rows).select("id");
     if (error) {
       setMsg(error.message);
       return;
     }
+    if (bulkSecs.length > 0 && data) {
+      const links = data.flatMap((r: { id: string }) =>
+        bulkSecs.map((section_id) => ({ item_id: r.id, section_id }))
+      );
+      const { error: e2 } = await supabase.from("item_sections").insert(links);
+      if (e2) {
+        setMsg(`${rows.length} items added, but the sections were not saved: ` + e2.message);
+        setBulk("");
+        load();
+        sec.reload();
+        return;
+      }
+    }
     setBulk("");
+    setBulkSecs([]);
     setMsg(`${rows.length} items added ✓`);
     load();
+    sec.reload();
   };
 
   const remove = async (item: Item) => {
@@ -150,6 +190,7 @@ export default function MenuManager() {
     const { error } = await supabase.from("menu_items").delete().eq("id", item.id);
     setMsg(error ? error.message : "Deleted ✓");
     load();
+    sec.reload();
   };
 
   if (loggedIn === null) return <p className="p-8 text-center text-ink/60">Loading...</p>;
@@ -158,7 +199,7 @@ export default function MenuManager() {
       <p className="p-8 text-center">
         Please{" "}
         <Link href="/admin" className="text-saffron-dark underline">
-          log in
+          log in as the owner
         </Link>{" "}
         first.
       </p>
@@ -187,6 +228,7 @@ export default function MenuManager() {
       )}
 
       <SectionsManager sec={sec} />
+
       {/* Add new item */}
       <div className="mb-6 rounded-2xl border border-saffron bg-white p-5 shadow-sm">
         <h2 className="mb-3 font-bold">Add new item</h2>
@@ -219,9 +261,10 @@ export default function MenuManager() {
             onChange={(e) => setNw({ ...nw, p1kg: e.target.value })}
           />
         </div>
+        <SectionPicker sec={sec} value={newSecs} onChange={setNewSecs} />
         <button
           onClick={addItem}
-          className="mt-3 rounded-full bg-maroon px-5 py-2 font-medium text-white hover:bg-orange-700"
+          className="mt-4 rounded-full bg-maroon px-5 py-2 font-medium text-white hover:bg-orange-700"
         >
           Add item
         </button>
@@ -241,9 +284,10 @@ export default function MenuManager() {
           placeholder={"Papdi - 110 - 210 - 400\nChavanu - 80 - 150 - 280"}
           className={field}
         />
+        <SectionPicker sec={sec} value={bulkSecs} onChange={setBulkSecs} />
         <button
           onClick={addBulk}
-          className="mt-3 rounded-full bg-maroon px-5 py-2 font-medium text-white hover:bg-orange-700"
+          className="mt-4 rounded-full bg-maroon px-5 py-2 font-medium text-white hover:bg-orange-700"
         >
           Add all items
         </button>
@@ -255,8 +299,9 @@ export default function MenuManager() {
         placeholder="Search items..."
         className={`${field} mb-4 rounded-full py-3`}
       />
-      
+
       <BulkTag sec={sec} ids={shown.map((i) => i.id)} />
+
       {/* Existing items */}
       <div className="space-y-3">
         {shown.map((i) => (
