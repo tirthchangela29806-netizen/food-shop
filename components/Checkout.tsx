@@ -8,6 +8,7 @@ import { HOURS_TEXT } from "../lib/hours";
 import { UPI_ID, SHOP_NAME } from "../lib/config";
 import { useShopStatus } from "./useShopStatus";
 import { useFees, calcFees, type Fees } from "./useFees";
+import CouponBox, { type AppliedCoupon } from "./CouponBox";
 
 type Line = { id: string; name: string; size: string; qty: number; price: number };
 type Method = "upi" | "cod";
@@ -19,12 +20,14 @@ function Summary({
   subtotal,
   method,
   fees,
+  discountPct,
 }: {
   subtotal: number;
   method: Method;
   fees: Fees;
+  discountPct: number;
 }) {
-  const { delivery, cod, total } = calcFees(subtotal, method, fees);
+  const { delivery, cod, discount, total } = calcFees(subtotal, method, fees, discountPct);
   const remaining = Math.max(0, fees.freeMin - subtotal);
   return (
     <div>
@@ -33,6 +36,12 @@ function Summary({
           <span>Items</span>
           <span>₹{subtotal}</span>
         </p>
+        {discount > 0 && (
+          <p className="flex justify-between text-leaf">
+            <span>Coupon discount ({discountPct}%)</span>
+            <span>−₹{discount}</span>
+          </p>
+        )}
         <p className="flex justify-between">
           <span>Delivery</span>
           {delivery === 0 ? (
@@ -72,7 +81,7 @@ export default function Checkout({
   onDone,
 }: {
   lines: Line[];
-  total: number; // items total (before delivery and COD charges)
+  total: number; // items total (before coupon, delivery and COD charges)
   onDone: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -80,6 +89,7 @@ export default function Checkout({
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [method, setMethod] = useState<Method>("upi");
+  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [placed, setPlaced] = useState<{ id: string; total: number; method: Method } | null>(null);
@@ -111,7 +121,8 @@ export default function Checkout({
     loadProfile();
   }, []);
 
-  const grand = calcFees(total, method, fees).total;
+  const discountPct = coupon?.pct ?? 0;
+  const grand = calcFees(total, method, fees, discountPct).total;
 
   const place = async () => {
     if (!userId) {
@@ -145,12 +156,15 @@ export default function Checkout({
         total: grand,
         payment_method: method,
         payment_status: "pending",
+        coupon_code: coupon?.code ?? null,
       })
       .select("total")
       .single();
     setBusy(false);
     if (error || !data) {
-      setErr("Could not place order: " + (error?.message ?? "Please try again."));
+      const m = error?.message ?? "Please try again.";
+      if (/coupon/i.test(m)) setCoupon(null);
+      setErr("Could not place order: " + m);
       return;
     }
     await supabase.from("profiles").upsert({
@@ -168,6 +182,7 @@ export default function Checkout({
     }).catch(() => {});
     // Use the total calculated by the database, so the QR always matches
     setPlaced({ id, total: Number(data.total), method });
+    setCoupon(null);
     setOpen(false);
     onDone();
   };
@@ -290,7 +305,7 @@ export default function Checkout({
   if (authReady && !userId) {
     return (
       <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm">
-        <Summary subtotal={total} method="upi" fees={fees} />
+        <Summary subtotal={total} method="upi" fees={fees} discountPct={0} />
         <p className="mt-4 font-semibold">Please login to place your order</p>
         <p className="mt-1 text-ink/70">
           Your cart is saved. Login or create a free account, then come back and checkout.
@@ -307,7 +322,11 @@ export default function Checkout({
 
   return (
     <div className="mt-4 border-t border-amber-200 pt-4">
-      <Summary subtotal={total} method={method} fees={fees} />
+      <div className="mb-3">
+        <CouponBox applied={coupon} onApply={setCoupon} />
+      </div>
+
+      <Summary subtotal={total} method={method} fees={fees} discountPct={discountPct} />
 
       {!open ? (
         <button

@@ -33,8 +33,16 @@ export function useFees() {
   return fees;
 }
 
-export function calcFees(subtotal: number, method: "upi" | "cod", f: Fees) {
+// Discount % is taken off the items total. Delivery is checked on the items total
+// BEFORE the discount, and delivery / COD charges are not discounted.
+export function calcFees(
+  subtotal: number,
+  method: "upi" | "cod",
+  f: Fees,
+  discountPct = 0
+) {
   const delivery = subtotal >= f.freeMin ? 0 : f.delivery;
   const cod = method === "cod" ? f.cod : 0;
-  return { delivery, cod, total: subtotal + delivery + cod };
+  const discount = Math.round((subtotal * discountPct) / 100);
+  return { delivery, cod, discount, total: subtotal - discount + delivery + cod };
 }

@@ -10,6 +10,9 @@ type OrderInfo = {
   subtotal: number | null;
   delivery_fee: number | null;
   cod_fee: number | null;
+    coupon_code: string | null;
+  discount: number | null;
+  discount_percent: number | null;
   status: string;
   items: Line[];
   total: number;
@@ -145,6 +148,15 @@ function TrackContent() {
               </p>
             )}
           </div>
+        )}
+
+                {Number(order.discount) > 0 && (
+          <p className="mt-2 flex justify-between text-sm text-leaf">
+            <span>
+              Coupon {order.coupon_code} (−{order.discount_percent}%)
+            </span>
+            <span>−₹{order.discount}</span>
+          </p>
         )}
 
         <p className="mt-3 flex justify-between border-t border-amber-100 pt-3 font-bold">

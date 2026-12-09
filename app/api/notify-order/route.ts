@@ -63,6 +63,7 @@ export async function POST(req: Request) {
     `Items: Rs ${order.subtotal ?? order.total}`,
     `Delivery charge: Rs ${order.delivery_fee ?? 0}`,
     `COD charge: Rs ${order.cod_fee ?? 0}`,
+    `Coupon: ${order.coupon_code ?? "none"} (-Rs ${order.discount ?? 0})`,
     `Total: Rs ${order.total}`,
     `Payment: ${pay}`,
     "",

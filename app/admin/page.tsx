@@ -11,6 +11,9 @@ type Order = {
   subtotal: number | null;
   delivery_fee: number | null;
   cod_fee: number | null;
+  coupon_code: string | null;
+  discount: number | null;
+  discount_percent: number | null;
   id: string;
   customer_name: string;
   phone: string;
@@ -285,6 +288,15 @@ export default function Admin() {
                   </p>
                 )}
               </div>
+            )}
+
+            {Number(o.discount) > 0 && (
+              <p className="mt-1 flex justify-between text-sm text-leaf">
+                <span>
+                  Coupon {o.coupon_code} (−{o.discount_percent}%)
+                </span>
+                <span>−₹{o.discount}</span>
+              </p>
             )}
 
             <p className="mt-3 flex justify-between text-lg font-bold">
