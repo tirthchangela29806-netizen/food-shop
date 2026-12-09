@@ -7,6 +7,7 @@ import { HOURS_TEXT } from "../lib/hours";
 import Shop from "../components/Shop";
 import ShopBanner from "../components/ShopBanner";
 import AccountButton from "../components/AccountButton";
+import FeeNote from "../components/FeeNote";
 
 async function Menu() {
   await connection();
@@ -67,6 +68,7 @@ export default function Home() {
       </header>
 
       <ShopBanner />
+      <FeeNote />
 
       <main id="menu" className="mx-auto max-w-5xl scroll-mt-4 px-4 py-8">
         <Suspense fallback={<p className="text-center text-ink/60">Loading menu...</p>}>

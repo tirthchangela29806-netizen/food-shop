@@ -4,9 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 import ShopSwitch from "../../components/ShopSwitch";
+import FeeSettings from "../../components/FeeSettings";
 
 type Line = { name: string; size: string; qty: number; price: number };
 type Order = {
+  subtotal: number | null;
+  delivery_fee: number | null;
+  cod_fee: number | null;
   id: string;
   customer_name: string;
   phone: string;
@@ -197,6 +201,7 @@ export default function Admin() {
       </div>
 
       <ShopSwitch />
+            <FeeSettings />
       <div className="mb-5 flex gap-2">
         {(
           [
@@ -260,6 +265,27 @@ export default function Admin() {
                 </li>
               ))}
             </ul>
+            
+                        {(Number(o.delivery_fee) > 0 || Number(o.cod_fee) > 0) && (
+              <div className="mt-3 space-y-0.5 text-sm text-ink/70">
+                <p className="flex justify-between">
+                  <span>Items</span>
+                  <span>₹{o.subtotal ?? o.total}</span>
+                </p>
+                {Number(o.delivery_fee) > 0 && (
+                  <p className="flex justify-between">
+                    <span>Delivery charge</span>
+                    <span>₹{o.delivery_fee}</span>
+                  </p>
+                )}
+                {Number(o.cod_fee) > 0 && (
+                  <p className="flex justify-between">
+                    <span>COD charge</span>
+                    <span>₹{o.cod_fee}</span>
+                  </p>
+                )}
+              </div>
+            )}
 
             <p className="mt-3 flex justify-between text-lg font-bold">
               <span>Total</span>

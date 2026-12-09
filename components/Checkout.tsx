@@ -7,12 +7,64 @@ import { supabase } from "../lib/supabase";
 import { HOURS_TEXT } from "../lib/hours";
 import { UPI_ID, SHOP_NAME } from "../lib/config";
 import { useShopStatus } from "./useShopStatus";
+import { useFees, calcFees, type Fees } from "./useFees";
 
-type Line = { name: string; size: string; qty: number; price: number };
+type Line = { id: string; name: string; size: string; qty: number; price: number };
 type Method = "upi" | "cod";
 
 const field =
   "w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-ink outline-none placeholder:text-ink/40 focus:ring-2 focus:ring-saffron";
+
+function Summary({
+  subtotal,
+  method,
+  fees,
+}: {
+  subtotal: number;
+  method: Method;
+  fees: Fees;
+}) {
+  const { delivery, cod, total } = calcFees(subtotal, method, fees);
+  const remaining = Math.max(0, fees.freeMin - subtotal);
+  return (
+    <div>
+      <div className="space-y-1 text-sm">
+        <p className="flex justify-between">
+          <span>Items</span>
+          <span>₹{subtotal}</span>
+        </p>
+        <p className="flex justify-between">
+          <span>Delivery</span>
+          {delivery === 0 ? (
+            <span className="font-semibold text-leaf">FREE</span>
+          ) : (
+            <span>₹{delivery}</span>
+          )}
+        </p>
+        {method === "cod" && cod > 0 && (
+          <p className="flex justify-between">
+            <span>Cash on delivery charge</span>
+            <span>₹{cod}</span>
+          </p>
+        )}
+        <p className="flex justify-between border-t border-amber-200 pt-2 text-lg font-bold">
+          <span>Total</span>
+          <span className="text-maroon">₹{total}</span>
+        </p>
+      </div>
+      {remaining > 0 && (
+        <p className="mt-2 rounded-xl bg-amber-50 p-2 text-xs text-ink/80">
+          🚚 Add ₹{remaining} more to get free delivery
+        </p>
+      )}
+      {method === "upi" && fees.cod > 0 && (
+        <p className="mt-2 text-xs text-ink/60">
+          Pay by UPI to avoid the ₹{fees.cod} cash on delivery charge.
+        </p>
+      )}
+    </div>
+  );
+}
 
 export default function Checkout({
   lines,
@@ -20,7 +72,7 @@ export default function Checkout({
   onDone,
 }: {
   lines: Line[];
-  total: number;
+  total: number; // items total (before delivery and COD charges)
   onDone: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -36,6 +88,7 @@ export default function Checkout({
   const [userId, setUserId] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const status = useShopStatus();
+  const fees = useFees();
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -58,6 +111,8 @@ export default function Checkout({
     loadProfile();
   }, []);
 
+  const grand = calcFees(total, method, fees).total;
+
   const place = async () => {
     if (!userId) {
       setErr("Please login first.");
@@ -78,20 +133,24 @@ export default function Checkout({
     setBusy(true);
     setErr("");
     const id = crypto.randomUUID();
-    const { error } = await supabase.from("orders").insert({
-      id,
-      user_id: userId,
-      customer_name: name.trim(),
-      phone: phone.trim(),
-      address: address.trim(),
-      items: lines,
-      total,
-      payment_method: method,
-      payment_status: "pending",
-    });
+    const { data, error } = await supabase
+      .from("orders")
+      .insert({
+        id,
+        user_id: userId,
+        customer_name: name.trim(),
+        phone: phone.trim(),
+        address: address.trim(),
+        items: lines,
+        total: grand,
+        payment_method: method,
+        payment_status: "pending",
+      })
+      .select("total")
+      .single();
     setBusy(false);
-    if (error) {
-      setErr("Could not place order: " + error.message);
+    if (error || !data) {
+      setErr("Could not place order: " + (error?.message ?? "Please try again."));
       return;
     }
     await supabase.from("profiles").upsert({
@@ -107,7 +166,8 @@ export default function Checkout({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ orderId: id }),
     }).catch(() => {});
-    setPlaced({ id, total, method });
+    // Use the total calculated by the database, so the QR always matches
+    setPlaced({ id, total: Number(data.total), method });
     setOpen(false);
     onDone();
   };
@@ -186,7 +246,9 @@ export default function Checkout({
         )}
 
         {placed.method === "cod" && (
-          <p className="mt-2 text-sm text-ink/70">Payment: Cash on Delivery.</p>
+          <p className="mt-2 text-sm text-ink/70">
+            Payment: Cash on Delivery. Please keep ₹{placed.total} ready.
+          </p>
         )}
 
         <Link
@@ -228,11 +290,8 @@ export default function Checkout({
   if (authReady && !userId) {
     return (
       <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm">
-        <p className="flex justify-between text-lg font-bold">
-          <span>Total</span>
-          <span className="text-maroon">₹{total}</span>
-        </p>
-        <p className="mt-3 font-semibold">Please login to place your order</p>
+        <Summary subtotal={total} method="upi" fees={fees} />
+        <p className="mt-4 font-semibold">Please login to place your order</p>
         <p className="mt-1 text-ink/70">
           Your cart is saved. Login or create a free account, then come back and checkout.
         </p>
@@ -248,10 +307,7 @@ export default function Checkout({
 
   return (
     <div className="mt-4 border-t border-amber-200 pt-4">
-      <p className="flex justify-between text-lg font-bold">
-        <span>Total</span>
-        <span className="text-maroon">₹{total}</span>
-      </p>
+      <Summary subtotal={total} method={method} fees={fees} />
 
       {!open ? (
         <button
@@ -311,7 +367,7 @@ export default function Checkout({
             disabled={busy}
             className="w-full rounded-full bg-maroon py-3 font-semibold text-white disabled:opacity-50"
           >
-            {busy ? "Placing order..." : `Place order · ₹${total}`}
+            {busy ? "Placing order..." : `Place order · ₹${grand}`}
           </button>
         </div>
       )}

@@ -242,6 +242,7 @@ export default function Shop({ items }: { items: MenuItem[] }) {
 
         <Checkout
           lines={lines.map((l) => ({
+            id: l.item.id,
             name: l.item.name,
             size: l.size,
             qty: l.qty,

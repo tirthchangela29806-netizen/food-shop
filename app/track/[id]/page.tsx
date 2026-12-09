@@ -7,6 +7,9 @@ import { supabase } from "../../../lib/supabase";
 
 type Line = { name: string; size: string; qty: number; price: number };
 type OrderInfo = {
+  subtotal: number | null;
+  delivery_fee: number | null;
+  cod_fee: number | null;
   status: string;
   items: Line[];
   total: number;
@@ -123,6 +126,27 @@ function TrackContent() {
             </li>
           ))}
         </ul>
+                {(Number(order.delivery_fee) > 0 || Number(order.cod_fee) > 0) && (
+          <div className="mt-3 space-y-1 text-sm text-ink/70">
+            <p className="flex justify-between">
+              <span>Items</span>
+              <span>₹{order.subtotal ?? order.total}</span>
+            </p>
+            {Number(order.delivery_fee) > 0 && (
+              <p className="flex justify-between">
+                <span>Delivery charge</span>
+                <span>₹{order.delivery_fee}</span>
+              </p>
+            )}
+            {Number(order.cod_fee) > 0 && (
+              <p className="flex justify-between">
+                <span>COD charge</span>
+                <span>₹{order.cod_fee}</span>
+              </p>
+            )}
+          </div>
+        )}
+
         <p className="mt-3 flex justify-between border-t border-amber-100 pt-3 font-bold">
           <span>Total</span>
           <span className="text-maroon">₹{order.total}</span>

@@ -26,7 +26,10 @@ export default function Terms() {
         <section>
           <h2 className="font-semibold">Prices and payment</h2>
           <p>
-            Prices are shown in Indian rupees. You can pay by UPI or by cash on delivery. A UPI
+            Prices are shown in Indian rupees. Delivery charges and a cash on delivery charge may
+            apply. The exact amounts are shown at checkout before you place your order. You can pay
+            by UPI or by cash on delivery. A UPI order is processed after we confirm the payment in
+            our account. You can pay by UPI or by cash on delivery. A UPI
             order is processed after we confirm the payment in our account.
           </p>
         </section>
