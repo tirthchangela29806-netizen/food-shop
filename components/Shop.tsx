@@ -74,9 +74,9 @@ export default function Shop({ items }: { items: MenuItem[] }) {
   const cartCount = lines.reduce((n, l) => n + l.qty, 0);
 
   return (
-    <div className="grid gap-8 md:grid-cols-3">
+    <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
       {/* Menu */}
-      <section className="md:col-span-2">
+      <section className="min-w-0 md:col-span-2">
         <div className="relative mb-5">
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2">🔍</span>
           <input
@@ -197,7 +197,7 @@ export default function Shop({ items }: { items: MenuItem[] }) {
       {/* Cart */}
       <aside
         id="cart"
-        className="h-fit scroll-mt-4 rounded-2xl border border-amber-200 bg-white p-5 shadow-md md:sticky md:top-4"
+        className="min-w-0 h-fit scroll-mt-4 rounded-2xl border border-amber-200 bg-white p-5 shadow-md md:sticky md:top-4"
       >
         <h2 className="font-display text-2xl font-bold text-maroon">
           Your Cart {cartCount > 0 && <span className="font-sans text-base">({cartCount})</span>}

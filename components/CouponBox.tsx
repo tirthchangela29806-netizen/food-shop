@@ -73,7 +73,7 @@ export default function CouponBox({
           value={code}
           onChange={(e) => setCode(e.target.value)}
           placeholder="Coupon code"
-          className="min-w-0 flex-1 rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm uppercase text-ink outline-none placeholder:normal-case placeholder:text-ink/40 focus:ring-2 focus:ring-saffron"
+          className="w-full min-w-0 flex-1 rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm uppercase text-ink outline-none placeholder:normal-case placeholder:text-ink/40 focus:ring-2 focus:ring-saffron"
         />
         <button
           onClick={apply}

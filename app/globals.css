@@ -37,3 +37,9 @@ body {
 .fade-up {
   animation: fade-up 0.4s ease both;
 }
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
