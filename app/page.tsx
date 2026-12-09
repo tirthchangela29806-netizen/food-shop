@@ -11,13 +11,13 @@ import FeeNote from "../components/FeeNote";
 
 async function Menu() {
   await connection();
-  const { data, error } = await supabase
-    .from("menu_items")
-    .select("*")
-    .order("name");
+  const [itemsRes, sectionsRes] = await Promise.all([
+    supabase.from("menu_items").select("*, item_sections(section_id)").order("name"),
+    supabase.from("sections").select("id, name").order("sort_order").order("name"),
+  ]);
 
-  if (error) return <p>Error: {error.message}</p>;
-  return <Shop items={data ?? []} />;
+  if (itemsRes.error) return <p>Error: {itemsRes.error.message}</p>;
+  return <Shop items={itemsRes.data ?? []} sections={sectionsRes.data ?? []} />;
 }
 
 const PERKS = ["⭐ Since 1999", "📍 Live order tracking", "💳 UPI or cash on delivery"];

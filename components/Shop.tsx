@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Checkout from "./Checkout";
 
+export type SectionInfo = { id: string; name: string };
+
 export type MenuItem = {
   id: string;
   name: string;
@@ -12,6 +14,7 @@ export type MenuItem = {
   price_500: number | null;
   price_1kg: number | null;
   in_stock: boolean;
+  item_sections?: { section_id: string }[] | null;
 };
 
 const SIZES = [
@@ -25,12 +28,20 @@ const priceOf = (item: MenuItem, size: string) => {
   return s ? Number(item[s.field] ?? 0) : 0;
 };
 
-export default function Shop({ items }: { items: MenuItem[] }) {
+const sectionIds = (item: MenuItem) => (item.item_sections ?? []).map((x) => x.section_id);
+
+export default function Shop({
+  items,
+  sections,
+}: {
+  items: MenuItem[];
+  sections: SectionInfo[];
+}) {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [cartLoaded, setCartLoaded] = useState(false);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [search, setSearch] = useState("");
-  const [active, setActive] = useState("All");
+  const [active, setActive] = useState("all");
 
   // Remember the cart even if the customer goes to the login page
   useEffect(() => {
@@ -48,12 +59,22 @@ export default function Shop({ items }: { items: MenuItem[] }) {
     } catch {}
   }, [cart, cartLoaded]);
 
-  const categories = ["All", ...Array.from(new Set(items.map((i) => i.category)))];
+  // Only sections that have at least one item are shown to customers
+  const visibleSections = sections.filter((s) => items.some((i) => sectionIds(i).includes(s.id)));
+  const current =
+    active === "all" || visibleSections.some((s) => s.id === active) ? active : "all";
+  const countFor = (id: string) => items.filter((i) => sectionIds(i).includes(id)).length;
+
   const shown = items.filter(
     (i) =>
-      (active === "All" || i.category === active) &&
+      (current === "all" || sectionIds(i).includes(current)) &&
       i.name.toLowerCase().includes(search.toLowerCase())
   );
+
+  const filters = [
+    { id: "all", name: "All", count: items.length },
+    ...visibleSections.map((s) => ({ id: s.id, name: s.name, count: countFor(s.id) })),
+  ];
 
   const add = (key: string) => setCart((c) => ({ ...c, [key]: (c[key] || 0) + 1 }));
   const remove = (key: string) =>
@@ -77,36 +98,39 @@ export default function Shop({ items }: { items: MenuItem[] }) {
     <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
       {/* Menu */}
       <section className="min-w-0 md:col-span-2">
-        <div className="relative mb-5">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2">🔍</span>
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search items..."
-            className="w-full rounded-full border border-amber-200 bg-white py-3 pl-11 pr-4 shadow-sm outline-none placeholder:text-ink/40 focus:ring-2 focus:ring-saffron"
-          />
+        {/* Search + filter buttons (stay visible while scrolling) */}
+        <div className="sticky top-0 z-10 -mx-4 bg-white/95 px-4 pb-3 pt-2 backdrop-blur">
+          <div className="relative">
+            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2">🔍</span>
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search items..."
+              className="w-full rounded-full border border-amber-200 bg-white py-3 pl-11 pr-4 shadow-sm outline-none placeholder:text-ink/40 focus:ring-2 focus:ring-saffron"
+            />
+          </div>
+
+          {visibleSections.length > 0 && (
+            <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+              {filters.map((f) => (
+                <button
+                  key={f.id}
+                  onClick={() => setActive(f.id)}
+                  className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-medium ${
+                    current === f.id
+                      ? "border-maroon bg-maroon text-white"
+                      : "border-amber-200 bg-white text-ink/70"
+                  }`}
+                >
+                  {f.name} <span className="opacity-70">({f.count})</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        {categories.length > 2 && (
-          <div className="mb-5 flex flex-wrap gap-2">
-            {categories.map((c) => (
-              <button
-                key={c}
-                onClick={() => setActive(c)}
-                className={`rounded-full border px-4 py-1 text-sm font-medium ${
-                  active === c
-                    ? "border-maroon bg-maroon text-white"
-                    : "border-amber-200 bg-white text-ink/70"
-                }`}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <h2 className="mb-4 font-display text-2xl font-bold text-maroon">
-          Our Menu{" "}
+        <h2 className="mb-4 mt-2 font-display text-2xl font-bold text-maroon">
+          {current === "all" ? "Our Menu" : sections.find((s) => s.id === current)?.name}{" "}
           <span className="font-sans text-base font-normal text-ink/50">({shown.length} items)</span>
         </h2>
 
@@ -197,7 +221,7 @@ export default function Shop({ items }: { items: MenuItem[] }) {
       {/* Cart */}
       <aside
         id="cart"
-        className="min-w-0 h-fit scroll-mt-4 rounded-2xl border border-amber-200 bg-white p-5 shadow-md md:sticky md:top-4"
+        className="h-fit min-w-0 scroll-mt-4 rounded-2xl border border-amber-200 bg-white p-5 shadow-md md:sticky md:top-4"
       >
         <h2 className="font-display text-2xl font-bold text-maroon">
           Your Cart {cartCount > 0 && <span className="font-sans text-base">({cartCount})</span>}
@@ -215,13 +239,13 @@ export default function Shop({ items }: { items: MenuItem[] }) {
               key={l.key}
               className="flex items-center justify-between gap-2 rounded-xl bg-amber-50 p-3"
             >
-              <div className="text-sm">
+              <div className="min-w-0 text-sm">
                 <p className="font-medium">{l.item.name}</p>
                 <p className="text-xs text-ink/60">
                   {l.size} · ₹{l.price}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 <button
                   onClick={() => remove(l.key)}
                   className="h-7 w-7 rounded-full border border-maroon/30 bg-white text-maroon"

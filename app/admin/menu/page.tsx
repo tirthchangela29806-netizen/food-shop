@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../../../lib/supabase";
 import PhotoUpload from "../../../components/PhotoUpload";
+import { useSections, SectionsManager, ItemSectionChips, BulkTag } from "../../../components/SectionsAdmin";
 
 type Item = {
   id: string;
@@ -26,6 +27,7 @@ export default function MenuManager() {
   const [search, setSearch] = useState("");
   const [nw, setNw] = useState({ name: "", p250: "", p500: "", p1kg: "" });
   const [bulk, setBulk] = useState("");
+  const sec = useSections(loggedIn === true);
 
   const load = useCallback(async () => {
     const { data } = await supabase.from("menu_items").select("*").order("name");
@@ -184,6 +186,7 @@ export default function MenuManager() {
         </p>
       )}
 
+      <SectionsManager sec={sec} />
       {/* Add new item */}
       <div className="mb-6 rounded-2xl border border-saffron bg-white p-5 shadow-sm">
         <h2 className="mb-3 font-bold">Add new item</h2>
@@ -252,7 +255,8 @@ export default function MenuManager() {
         placeholder="Search items..."
         className={`${field} mb-4 rounded-full py-3`}
       />
-
+      
+      <BulkTag sec={sec} ids={shown.map((i) => i.id)} />
       {/* Existing items */}
       <div className="space-y-3">
         {shown.map((i) => (
@@ -264,6 +268,7 @@ export default function MenuManager() {
               onBlur={(e) => e.target.value !== i.name && save(i.id, "name", e.target.value)}
             />
             <PhotoUpload id={i.id} url={i.image_url} onDone={load} />
+            <ItemSectionChips sec={sec} itemId={i.id} />
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
