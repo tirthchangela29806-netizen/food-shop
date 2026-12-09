@@ -10,6 +10,8 @@ type Coupon = {
   active: boolean;
   max_uses: number | null;
   used: number;
+  expires_on: string | null;
+  min_cart: number;
 };
 
 const field =
@@ -24,18 +26,24 @@ function randomCode() {
   return "SAVE" + Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join("");
 }
 
+const showDate = (d: string) => d.split("-").reverse().join("/");
+
 export default function Coupons() {
   const [isOwner, setIsOwner] = useState<boolean | null>(null);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [today, setToday] = useState("");
   const [code, setCode] = useState("");
   const [percent, setPercent] = useState("10");
   const [maxUses, setMaxUses] = useState("");
+  const [expires, setExpires] = useState("");
+  const [minCart, setMinCart] = useState("");
   const [msg, setMsg] = useState("");
 
   const load = useCallback(async () => {
+    setToday(new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }));
     const { data } = await supabase
       .from("coupons")
-      .select("code, percent, active, max_uses, used")
+      .select("code, percent, active, max_uses, used, expires_on, min_cart")
       .order("created_at", { ascending: false });
     setCoupons((data as Coupon[]) ?? []);
   }, []);
@@ -60,6 +68,7 @@ export default function Coupons() {
     const c = code.trim().toUpperCase();
     const p = Number(percent);
     const m = maxUses.trim() === "" ? null : Number(maxUses);
+    const mc = minCart.trim() === "" ? 0 : Number(minCart);
     if (!/^[A-Z0-9-]{3,20}$/.test(c)) {
       setMsg("The code needs 3 to 20 letters or numbers. Tap Generate for a random one.");
       return;
@@ -72,15 +81,30 @@ export default function Coupons() {
       setMsg("Maximum uses must be a whole number, or leave it empty for unlimited.");
       return;
     }
-    const { error } = await supabase
-      .from("coupons")
-      .insert({ code: c, percent: p, max_uses: m, active: true });
+    if (Number.isNaN(mc) || mc < 0) {
+      setMsg("Minimum cart must be a number (or leave it empty).");
+      return;
+    }
+    if (expires && today && expires < today) {
+      setMsg("The expiry date cannot be in the past.");
+      return;
+    }
+    const { error } = await supabase.from("coupons").insert({
+      code: c,
+      percent: p,
+      max_uses: m,
+      min_cart: mc,
+      expires_on: expires || null,
+      active: true,
+    });
     if (error) {
       setMsg(error.code === "23505" ? "This code already exists." : error.message);
       return;
     }
     setCode("");
     setMaxUses("");
+    setExpires("");
+    setMinCart("");
     setMsg(`Coupon ${c} created ✓`);
     load();
   };
@@ -171,6 +195,26 @@ export default function Coupons() {
               onChange={(e) => setMaxUses(e.target.value)}
             />
           </label>
+          <label className="text-xs text-ink/60">
+            Minimum cart ₹ (empty = none)
+            <input
+              className={`${field} mt-1`}
+              inputMode="numeric"
+              value={minCart}
+              placeholder="e.g. 300"
+              onChange={(e) => setMinCart(e.target.value)}
+            />
+          </label>
+          <label className="text-xs text-ink/60">
+            Valid until (empty = no expiry)
+            <input
+              type="date"
+              className={`${field} mt-1`}
+              value={expires}
+              min={today || undefined}
+              onChange={(e) => setExpires(e.target.value)}
+            />
+          </label>
         </div>
         <button
           onClick={create}
@@ -188,29 +232,34 @@ export default function Coupons() {
       <div className="space-y-3">
         {coupons.map((c) => {
           const full = c.max_uses !== null && c.used >= c.max_uses;
+          const expired = !!c.expires_on && !!today && c.expires_on < today;
+          const working = c.active && !full && !expired;
           return (
             <div
               key={c.code}
               className={`rounded-2xl border p-4 shadow-sm ${
-                c.active && !full ? "border-green-300 bg-white" : "border-amber-100 bg-gray-50"
+                working ? "border-green-300 bg-white" : "border-amber-100 bg-gray-50"
               }`}
             >
               <div className="flex items-center justify-between">
                 <p className="font-mono text-xl font-bold tracking-wider">{c.code}</p>
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                    full
+                    expired || full
                       ? "bg-amber-100 text-amber-800"
                       : c.active
                         ? "bg-green-100 text-green-700"
                         : "bg-gray-200 text-gray-600"
                   }`}
                 >
-                  {full ? "FULLY USED" : c.active ? "ON" : "OFF"}
+                  {expired ? "EXPIRED" : full ? "FULLY USED" : c.active ? "ON" : "OFF"}
                 </span>
               </div>
               <p className="mt-1 text-sm text-ink/70">
-                {c.percent}% off · used {c.used}
+                {c.percent}% off
+                {Number(c.min_cart) > 0 ? ` · minimum cart ₹${c.min_cart}` : ""}
+                {c.expires_on ? ` · valid until ${showDate(c.expires_on)}` : " · no expiry"}
+                {` · used ${c.used}`}
                 {c.max_uses !== null ? ` of ${c.max_uses}` : " times"}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">

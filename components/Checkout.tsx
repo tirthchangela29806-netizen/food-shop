@@ -121,7 +121,7 @@ export default function Checkout({
     loadProfile();
   }, []);
 
-  const discountPct = coupon?.pct ?? 0;
+  const discountPct = coupon && total >= coupon.min ? coupon.pct : 0;
   const grand = calcFees(total, method, fees, discountPct).total;
 
   const place = async () => {
@@ -143,6 +143,13 @@ export default function Checkout({
     }
     setBusy(true);
     setErr("");
+        if (coupon && total < coupon.min) {
+      setBusy(false);
+      setErr(
+        `Coupon ${coupon.code} needs a cart of at least ₹${coupon.min}. Please add more items or remove it.`
+      );
+      return;
+    }
     const id = crypto.randomUUID();
     const { data, error } = await supabase
       .from("orders")
@@ -323,7 +330,8 @@ export default function Checkout({
   return (
     <div className="mt-4 border-t border-amber-200 pt-4">
       <div className="mb-3">
-        <CouponBox applied={coupon} onApply={setCoupon} />
+        <CouponBox applied={coupon} onApply={setCoupon} subtotal={total} />
+      
       </div>
 
       <Summary subtotal={total} method={method} fees={fees} discountPct={discountPct} />

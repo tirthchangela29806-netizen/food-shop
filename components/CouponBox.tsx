@@ -3,14 +3,16 @@
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
 
-export type AppliedCoupon = { code: string; pct: number };
+export type AppliedCoupon = { code: string; pct: number; min: number };
 
 export default function CouponBox({
   applied,
   onApply,
+  subtotal,
 }: {
   applied: AppliedCoupon | null;
   onApply: (c: AppliedCoupon | null) => void;
+  subtotal: number;
 }) {
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState("");
@@ -24,7 +26,7 @@ export default function CouponBox({
     }
     setBusy(true);
     setMsg("");
-    const { data, error } = await supabase.rpc("check_coupon", { coupon: c });
+    const { data, error } = await supabase.rpc("check_coupon", { coupon: c, cart: subtotal });
     setBusy(false);
     const row = Array.isArray(data) ? data[0] : null;
     if (error || !row) {
@@ -35,19 +37,31 @@ export default function CouponBox({
       setMsg(row.msg);
       return;
     }
-    onApply({ code: c, pct: Number(row.pct) });
+    onApply({ code: c, pct: Number(row.pct), min: Number(row.min_amount ?? 0) });
     setCode("");
   };
 
   if (applied) {
+    const short = subtotal < applied.min;
     return (
-      <div className="flex items-center justify-between rounded-xl border border-leaf/40 bg-green-50 px-3 py-2 text-sm">
-        <span>
-          🎟️ <b>{applied.code}</b> applied ({applied.pct}% off)
-        </span>
-        <button onClick={() => onApply(null)} className="text-red-600">
-          Remove
-        </button>
+      <div>
+        <div
+          className={`flex items-center justify-between rounded-xl border px-3 py-2 text-sm ${
+            short ? "border-amber-300 bg-amber-50" : "border-leaf/40 bg-green-50"
+          }`}
+        >
+          <span>
+            🎟️ <b>{applied.code}</b> {short ? "added" : `applied (${applied.pct}% off)`}
+          </span>
+          <button onClick={() => onApply(null)} className="text-red-600">
+            Remove
+          </button>
+        </div>
+        {short && (
+          <p className="mt-1 text-xs text-amber-800">
+            Add ₹{applied.min - subtotal} more to use this coupon (minimum cart ₹{applied.min}).
+          </p>
+        )}
       </div>
     );
   }
