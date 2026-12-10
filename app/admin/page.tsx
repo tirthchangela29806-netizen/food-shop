@@ -14,6 +14,10 @@ type Order = {
   coupon_code: string | null;
   discount: number | null;
   discount_percent: number | null;
+  dest_lat: number | null;
+  dest_lng: number | null;
+  distance_km: number | null;
+  distance_fee: number | null;
   id: string;
   customer_name: string;
   phone: string;
@@ -257,6 +261,25 @@ export default function Admin() {
               </a>
             </p>
             <p className="text-sm text-ink/70">{o.address}</p>
+                        {o.dest_lat != null && o.dest_lng != null && (
+              <p className="mt-1 text-sm">
+                📍 {o.distance_km != null ? `${o.distance_km} km from the shop · ` : ""}
+                <a
+                  className="text-saffron-dark underline"
+                  target="_blank"
+                  rel="noreferrer"
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${o.dest_lat},${o.dest_lng}`}
+                >
+                  Open directions
+                </a>
+              </p>
+            )}
+            {Number(o.distance_fee) > 0 && (
+              <p className="mt-2 flex justify-between text-sm text-ink/70">
+                <span>Distance charge</span>
+                <span>₹{o.distance_fee}</span>
+              </p>
+            )}
 
             <ul className="mt-3 space-y-1 rounded-xl bg-amber-50 p-3 text-sm">
               {o.items.map((l, i) => (

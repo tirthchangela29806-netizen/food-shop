@@ -2,12 +2,12 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
-import { SHOP_NAME, TAGLINE, CONTACT_EMAIL } from "../lib/config";
 import { HOURS_TEXT } from "../lib/hours";
 import Shop from "../components/Shop";
 import ShopBanner from "../components/ShopBanner";
 import AccountButton from "../components/AccountButton";
 import FeeNote from "../components/FeeNote";
+import { SHOP_NAME, TAGLINE, CONTACT_EMAIL, SHOP_ADDRESS, MAPS_LINK } from "../lib/config";
 
 async function Menu() {
   await connection();
@@ -80,6 +80,12 @@ export default function Home() {
         <div className="mx-auto max-w-5xl px-6 pb-24 pt-8 text-center text-sm md:pb-8">
           <p className="font-display text-2xl font-bold text-white">{SHOP_NAME}</p>
           <p className="mt-1 text-xs text-white/60">Since 1999</p>
+                    <p className="mx-auto mt-3 max-w-md">📍 {SHOP_ADDRESS}</p>
+          <p className="mt-1">
+            <a href={MAPS_LINK} target="_blank" rel="noreferrer" className="underline">
+              Open in Google Maps
+            </a>
+          </p>
           <p className="mt-2">{HOURS_TEXT}</p>
           <p className="mt-1">
             Email:{" "}

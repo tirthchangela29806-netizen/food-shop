@@ -64,6 +64,10 @@ export async function POST(req: Request) {
     `Delivery charge: Rs ${order.delivery_fee ?? 0}`,
     `COD charge: Rs ${order.cod_fee ?? 0}`,
     `Coupon: ${order.coupon_code ?? "none"} (-Rs ${order.discount ?? 0})`,
+    `Distance: ${order.distance_km ?? "-"} km (charge Rs ${order.distance_fee ?? 0})`,
+    order.dest_lat != null
+      ? `Directions: https://www.google.com/maps/dir/?api=1&destination=${order.dest_lat},${order.dest_lng}`
+      : "",
     `Total: Rs ${order.total}`,
     `Payment: ${pay}`,
     "",

@@ -7,8 +7,9 @@ import { supabase } from "../lib/supabase";
 import { HOURS_TEXT } from "../lib/hours";
 import { UPI_ID, SHOP_NAME } from "../lib/config";
 import { useShopStatus } from "./useShopStatus";
-import { useFees, calcFees, type Fees } from "./useFees";
+import { useFees, calcFees, distanceKm, type Fees, type LatLng } from "./useFees";
 import CouponBox, { type AppliedCoupon } from "./CouponBox";
+import LocationPicker from "./LocationPicker";
 
 type Line = { id: string; name: string; size: string; qty: number; price: number };
 type Method = "upi" | "cod";
@@ -21,14 +22,23 @@ function Summary({
   method,
   fees,
   discountPct,
+  km,
 }: {
   subtotal: number;
   method: Method;
   fees: Fees;
   discountPct: number;
+  km: number | null;
 }) {
-  const { delivery, cod, discount, total } = calcFees(subtotal, method, fees, discountPct);
+  const { delivery, cod, discount, distance, total } = calcFees(
+    subtotal,
+    method,
+    fees,
+    discountPct,
+    km
+  );
   const remaining = Math.max(0, fees.freeMin - subtotal);
+  const needsPin = fees.shopLat !== null && km === null;
   return (
     <div>
       <div className="space-y-1 text-sm">
@@ -50,6 +60,16 @@ function Summary({
             <span>₹{delivery}</span>
           )}
         </p>
+        {km !== null && (
+          <p className="flex justify-between">
+            <span>Distance ({km} km)</span>
+            {distance > 0 ? (
+              <span>₹{distance}</span>
+            ) : (
+              <span className="font-semibold text-leaf">No charge</span>
+            )}
+          </p>
+        )}
         {method === "cod" && cod > 0 && (
           <p className="flex justify-between">
             <span>Cash on delivery charge</span>
@@ -61,6 +81,12 @@ function Summary({
           <span className="text-maroon">₹{total}</span>
         </p>
       </div>
+      {needsPin && (
+        <p className="mt-2 rounded-xl bg-amber-50 p-2 text-xs text-ink/80">
+          📍 Mark your delivery location to see the distance charge (first {fees.freeKm} km free,
+          then ₹{fees.kmRate} per km).
+        </p>
+      )}
       {remaining > 0 && (
         <p className="mt-2 rounded-xl bg-amber-50 p-2 text-xs text-ink/80">
           🚚 Add ₹{remaining} more to get free delivery
@@ -81,13 +107,14 @@ export default function Checkout({
   onDone,
 }: {
   lines: Line[];
-  total: number; // items total (before coupon, delivery and COD charges)
+  total: number; // items total (before coupon, delivery, distance and COD charges)
   onDone: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
+  const [pos, setPos] = useState<LatLng | null>(null);
   const [method, setMethod] = useState<Method>("upi");
   const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
   const [busy, setBusy] = useState(false);
@@ -109,20 +136,25 @@ export default function Checkout({
       setUserId(user.id);
       const { data: p } = await supabase
         .from("profiles")
-        .select("name, phone, address")
+        .select("name, phone, address, lat, lng")
         .eq("id", user.id)
         .maybeSingle();
       setName(p?.name ?? (user.user_metadata?.full_name as string | undefined) ?? "");
       if (p) {
         setPhone(p.phone ?? "");
         setAddress(p.address ?? "");
+        if (p.lat !== null && p.lat !== undefined && p.lng !== null && p.lng !== undefined) {
+          setPos({ lat: Number(p.lat), lng: Number(p.lng) });
+        }
       }
     };
     loadProfile();
   }, []);
 
   const discountPct = coupon && total >= coupon.min ? coupon.pct : 0;
-  const grand = calcFees(total, method, fees, discountPct).total;
+  const km = pos ? distanceKm(fees, pos) : null;
+  const grand = calcFees(total, method, fees, discountPct, km).total;
+  const locationRequired = fees.shopLat !== null && fees.shopLng !== null;
 
   const place = async () => {
     if (!userId) {
@@ -141,15 +173,22 @@ export default function Checkout({
       setErr("Please enter a valid 10-digit mobile number.");
       return;
     }
-    setBusy(true);
-    setErr("");
-        if (coupon && total < coupon.min) {
-      setBusy(false);
+    if (locationRequired && !pos) {
+      setErr("Please mark your delivery location on the map.");
+      return;
+    }
+    if (km !== null && fees.maxKm > 0 && km > fees.maxKm) {
+      setErr(`Sorry, we deliver only within ${fees.maxKm} km of the shop.`);
+      return;
+    }
+    if (coupon && total < coupon.min) {
       setErr(
         `Coupon ${coupon.code} needs a cart of at least ₹${coupon.min}. Please add more items or remove it.`
       );
       return;
     }
+    setBusy(true);
+    setErr("");
     const id = crypto.randomUUID();
     const { data, error } = await supabase
       .from("orders")
@@ -159,6 +198,8 @@ export default function Checkout({
         customer_name: name.trim(),
         phone: phone.trim(),
         address: address.trim(),
+        dest_lat: pos ? pos.lat : null,
+        dest_lng: pos ? pos.lng : null,
         items: lines,
         total: grand,
         payment_method: method,
@@ -179,6 +220,8 @@ export default function Checkout({
       name: name.trim(),
       phone: phone.trim(),
       address: address.trim(),
+      lat: pos ? pos.lat : null,
+      lng: pos ? pos.lng : null,
       updated_at: new Date().toISOString(),
     });
     // Email alert to the shop (runs quietly in the background)
@@ -312,7 +355,7 @@ export default function Checkout({
   if (authReady && !userId) {
     return (
       <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm">
-        <Summary subtotal={total} method="upi" fees={fees} discountPct={0} />
+        <Summary subtotal={total} method="upi" fees={fees} discountPct={0} km={null} />
         <p className="mt-4 font-semibold">Please login to place your order</p>
         <p className="mt-1 text-ink/70">
           Your cart is saved. Login or create a free account, then come back and checkout.
@@ -331,10 +374,9 @@ export default function Checkout({
     <div className="mt-4 border-t border-amber-200 pt-4">
       <div className="mb-3">
         <CouponBox applied={coupon} onApply={setCoupon} subtotal={total} />
-      
       </div>
 
-      <Summary subtotal={total} method={method} fees={fees} discountPct={discountPct} />
+      <Summary subtotal={total} method={method} fees={fees} discountPct={discountPct} km={km} />
 
       {!open ? (
         <button
@@ -362,10 +404,31 @@ export default function Checkout({
           <textarea
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            placeholder="Full delivery address"
+            placeholder="Full delivery address (house, building, landmark)"
             rows={3}
             className={field}
           />
+
+          {fees.loaded && fees.shopLat !== null && fees.shopLng !== null && (
+            <div className="rounded-xl border border-amber-200 p-3">
+              <p className="mb-2 text-sm font-semibold">📍 Mark your delivery location</p>
+              <LocationPicker
+                value={pos}
+                onChange={setPos}
+                shop={{ lat: fees.shopLat, lng: fees.shopLng }}
+                circleKm={fees.freeKm / fees.roadFactor}
+              />
+              <p className="mt-2 text-xs text-ink/60">
+                🏪 = our shop. Inside the orange circle there is no distance charge. After that it
+                is ₹{fees.kmRate} per km.
+              </p>
+              {km !== null && (
+                <p className="mt-1 text-sm">
+                  Distance: <b>{km} km</b>
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="flex gap-2">
             {(

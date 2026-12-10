@@ -24,7 +24,7 @@ export default function Privacy() {
         <section>
           <h2 className="font-semibold">What we collect</h2>
           <p>
-            Your name, mobile number, delivery address, email address, and the details of the
+            Your name, mobile number, delivery address,the delivery location you mark on the map, email address, and the details of the
             orders you place. If you log in with Google, we receive your name and email address
             from Google. We do not receive your Google password.
           </p>

@@ -13,6 +13,8 @@ type OrderInfo = {
     coupon_code: string | null;
   discount: number | null;
   discount_percent: number | null;
+  distance_km: number | null;
+  distance_fee: number | null;
   status: string;
   items: Line[];
   total: number;
@@ -156,6 +158,13 @@ function TrackContent() {
               Coupon {order.coupon_code} (−{order.discount_percent}%)
             </span>
             <span>−₹{order.discount}</span>
+          </p>
+        )}
+
+        {Number(order.distance_fee) > 0 && (
+          <p className="mt-2 flex justify-between text-sm text-ink/70">
+            <span>Distance charge ({order.distance_km} km)</span>
+            <span>₹{order.distance_fee}</span>
           </p>
         )}
 
