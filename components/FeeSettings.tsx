@@ -101,8 +101,9 @@ export default function FeeSettings() {
         {input("Max distance (km, 0 = none)", maxKm, setMaxKm)}
       </div>
       <p className="mt-1 text-xs text-ink/60">
-        Distance = straight line × road factor (an estimate of the road distance). Every started km
-        beyond the free distance is charged.
+        Distance = straight line × road factor (an estimate of the road distance). Within the free
+        distance there is no charge. Beyond it, the whole distance is charged per km, rounded up
+        (for example 3 km = 3 × the rate).
       </p>
 
       <div className="mt-4 rounded-xl bg-amber-50 p-3">

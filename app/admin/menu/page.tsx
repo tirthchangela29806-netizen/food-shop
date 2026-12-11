@@ -21,17 +21,151 @@ type Item = {
   price_1kg: number | null;
   in_stock: boolean;
   image_url: string | null;
+  description: string | null;
 };
 
 const field =
   "w-full rounded-xl border border-amber-200 bg-white px-3 py-2 outline-none placeholder:text-ink/40 focus:ring-2 focus:ring-saffron";
+
+// The description box under each item
+function DescriptionBox({
+  id,
+  value,
+  onDone,
+}: {
+  id: string;
+  value: string | null;
+  onDone: () => void;
+}) {
+  const [msg, setMsg] = useState("");
+
+  const save = async (text: string) => {
+    const clean = text.trim();
+    if (clean === (value ?? "")) return;
+    const { error } = await supabase
+      .from("menu_items")
+      .update({ description: clean === "" ? null : clean })
+      .eq("id", id);
+    setMsg(error ? error.message : "Description saved ✓");
+    if (!error) onDone();
+  };
+
+  return (
+    <label className="mb-3 block text-xs text-ink/60">
+      📝 Description (customers will read this)
+      <textarea
+        key={`d-${id}-${value ?? ""}`}
+        rows={3}
+        maxLength={500}
+        defaultValue={value ?? ""}
+        placeholder="Write about this item: its taste, what it is made from, and how it is best used..."
+        onBlur={(e) => save(e.target.value)}
+        className="mt-1 w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-ink outline-none placeholder:text-ink/40 focus:ring-2 focus:ring-saffron"
+      />
+      {msg && <span className="mt-1 block text-ink/60">{msg}</span>}
+    </label>
+  );
+}
+
+// Paste descriptions for many items at once:  Item name | description
+function DescriptionImport({
+  items,
+  onDone,
+}: {
+  items: { id: string; name: string }[];
+  onDone: () => void;
+}) {
+  const [text, setText] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const run = async () => {
+    setMsg("");
+    const byName = new Map(items.map((i) => [i.name.trim().toLowerCase(), i.id]));
+    const jobs: { id: string; description: string }[] = [];
+    const missing: string[] = [];
+
+    for (const raw of text.split("\n")) {
+      const line = raw.trim();
+      if (!line) continue;
+      const cut = line.indexOf("|");
+      if (cut < 0) {
+        missing.push(line.slice(0, 30));
+        continue;
+      }
+      const name = line.slice(0, cut).trim();
+      const description = line.slice(cut + 1).trim();
+      const id = byName.get(name.toLowerCase());
+      if (!id || !description) {
+        missing.push(name || line.slice(0, 30));
+        continue;
+      }
+      jobs.push({ id, description: description.slice(0, 500) });
+    }
+
+    if (missing.length > 0) {
+      setMsg(
+        "Please fix these lines (the name must match an item exactly, and the line needs a | and a description): " +
+          missing.join(", ")
+      );
+      return;
+    }
+    if (jobs.length === 0) {
+      setMsg("Nothing to save. Please paste your descriptions first.");
+      return;
+    }
+    setBusy(true);
+    const results = await Promise.all(
+      jobs.map((j) =>
+        supabase.from("menu_items").update({ description: j.description }).eq("id", j.id)
+      )
+    );
+    setBusy(false);
+    const failed = results.find((r) => r.error);
+    if (failed?.error) {
+      setMsg(failed.error.message);
+      return;
+    }
+    setText("");
+    setMsg(`Descriptions saved for ${jobs.length} item(s) ✓`);
+    onDone();
+  };
+
+  return (
+    <details className="mb-4 rounded-2xl border border-amber-200 bg-white p-4">
+      <summary className="cursor-pointer text-sm font-semibold">
+        📥 Add descriptions to many items at once
+      </summary>
+      <p className="mt-2 text-xs text-ink/60">
+        One item per line: <b>Item name | Description</b>
+        <br />
+        Use the exact item name. Each description must fit on one line.
+      </p>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={6}
+        placeholder={"Item name | Write the description here"}
+        className="mt-2 w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-saffron"
+      />
+      {msg && <p className="mt-2 text-sm">{msg}</p>}
+      <button
+        onClick={run}
+        disabled={busy}
+        className="mt-3 rounded-full bg-maroon px-5 py-2 text-sm font-medium text-white hover:bg-orange-700 disabled:opacity-50"
+      >
+        {busy ? "Saving..." : "Save descriptions"}
+      </button>
+    </details>
+  );
+}
 
 export default function MenuManager() {
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [msg, setMsg] = useState("");
   const [search, setSearch] = useState("");
-  const [nw, setNw] = useState({ name: "", p250: "", p500: "", p1kg: "" });
+  const [nw, setNw] = useState({ name: "", p250: "", p500: "", p1kg: "", desc: "" });
   const [newSecs, setNewSecs] = useState<string[]>([]);
   const [bulk, setBulk] = useState("");
   const [bulkSecs, setBulkSecs] = useState<string[]>([]);
@@ -87,6 +221,7 @@ export default function MenuManager() {
       .insert({
         name: nw.name.trim(),
         category: "Main",
+        description: nw.desc.trim() || null,
         price_250: num(nw.p250),
         price_500: num(nw.p500),
         price_1kg: num(nw.p1kg),
@@ -108,7 +243,7 @@ export default function MenuManager() {
         return;
       }
     }
-    setNw({ name: "", p250: "", p500: "", p1kg: "" });
+    setNw({ name: "", p250: "", p500: "", p1kg: "", desc: "" });
     setNewSecs([]);
     setMsg("Item added ✓");
     load();
@@ -206,6 +341,7 @@ export default function MenuManager() {
     );
 
   const shown = items.filter((i) => i.name.toLowerCase().includes(search.toLowerCase()));
+  const missing = items.filter((i) => !i.description).length;
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-6">
@@ -220,6 +356,14 @@ export default function MenuManager() {
           ← Orders
         </Link>
       </div>
+
+      {items.length > 0 && (
+        <p className="mb-4 text-sm text-ink/70">
+          {missing === 0
+            ? "📝 Every item has a description ✓"
+            : `📝 ${missing} item(s) still have no description`}
+        </p>
+      )}
 
       {msg && (
         <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm">
@@ -261,6 +405,14 @@ export default function MenuManager() {
             onChange={(e) => setNw({ ...nw, p1kg: e.target.value })}
           />
         </div>
+        <textarea
+          className={`${field} mt-2 text-sm`}
+          rows={3}
+          maxLength={500}
+          placeholder="Description (optional): taste, what it is made from, how it is best used..."
+          value={nw.desc}
+          onChange={(e) => setNw({ ...nw, desc: e.target.value })}
+        />
         <SectionPicker sec={sec} value={newSecs} onChange={setNewSecs} />
         <button
           onClick={addItem}
@@ -293,6 +445,8 @@ export default function MenuManager() {
         </button>
       </div>
 
+      <DescriptionImport items={items} onDone={load} />
+
       <input
         value={search}
         onChange={(e) => setSearch(e.target.value)}
@@ -313,6 +467,7 @@ export default function MenuManager() {
               onBlur={(e) => e.target.value !== i.name && save(i.id, "name", e.target.value)}
             />
             <PhotoUpload id={i.id} url={i.image_url} onDone={load} />
+            <DescriptionBox id={i.id} value={i.description} onDone={load} />
             <ItemSectionChips sec={sec} itemId={i.id} />
             <div className="grid grid-cols-3 gap-2">
               {(

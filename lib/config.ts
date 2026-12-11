@@ -9,3 +9,8 @@ export const SHOP_ADDRESS =
 export const MAPS_LINK = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
   `${SHOP_NAME}, ${SHOP_ADDRESS}`
 )}`;
+// ✏️ Optional links. Anything left empty is hidden on the website.
+export const WHATSAPP_NUMBER = ""; // example: "919876543210" (country code + number, no + or spaces)
+export const INSTAGRAM_URL = "";
+export const FACEBOOK_URL = "";
+export const YOUTUBE_URL = "";

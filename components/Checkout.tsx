@@ -62,7 +62,9 @@ function Summary({
         </p>
         {km !== null && (
           <p className="flex justify-between">
-            <span>Distance ({km} km)</span>
+            <span>
+              Distance ({km} km{distance > 0 ? ` → ${Math.ceil(km)} km × ₹${fees.kmRate}` : ""})
+            </span>
             {distance > 0 ? (
               <span>₹{distance}</span>
             ) : (
@@ -83,8 +85,8 @@ function Summary({
       </div>
       {needsPin && (
         <p className="mt-2 rounded-xl bg-amber-50 p-2 text-xs text-ink/80">
-          📍 Mark your delivery location to see the distance charge (first {fees.freeKm} km free,
-          then ₹{fees.kmRate} per km).
+          📍 Mark your delivery location to see the distance charge (no charge within{" "}
+          {fees.freeKm} km, then ₹{fees.kmRate} per km).
         </p>
       )}
       {remaining > 0 && (
@@ -419,8 +421,8 @@ export default function Checkout({
                 circleKm={fees.freeKm / fees.roadFactor}
               />
               <p className="mt-2 text-xs text-ink/60">
-                🏪 = our shop. Inside the orange circle there is no distance charge. After that it
-                is ₹{fees.kmRate} per km.
+                🏪 = our shop. Inside the orange circle there is no distance charge. Beyond{" "}
+                {fees.freeKm} km it is ₹{fees.kmRate} per km of the whole distance (rounded up).
               </p>
               {km !== null && (
                 <p className="mt-1 text-sm">

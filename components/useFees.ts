@@ -89,8 +89,8 @@ export function distanceKm(f: Fees, pos: LatLng): number | null {
 
 // First freeKm have no charge, then kmRate for every started km
 export function distanceFee(f: Fees, km: number | null) {
-  if (km === null) return 0;
-  return Math.max(0, Math.ceil(km - f.freeKm)) * f.kmRate;
+  if (km === null || km <= f.freeKm) return 0;
+  return Math.ceil(km) * f.kmRate;
 }
 
 // Coupon % comes off the items total. Delivery is checked on the items total BEFORE the coupon,
