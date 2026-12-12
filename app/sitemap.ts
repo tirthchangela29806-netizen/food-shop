@@ -1,0 +1,8 @@
+import type { MetadataRoute } from "next";
+import { SITE_URL } from "../lib/config";
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  return ["", "/shipping", "/refund", "/privacy", "/terms"].map((path) => ({
+    url: `${SITE_URL}${path}`,
+  }));
+}

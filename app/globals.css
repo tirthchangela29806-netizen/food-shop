@@ -2,14 +2,17 @@
 @source "../components";
 
 @theme inline {
-  --color-cream: #ffffff; /* page background: white */
-  --color-ink: #2b1a0e; /* text colour */
-  --color-saffron: #ff9f1c; /* saffron: highlights and chips */
+  --color-cream: #fffaf1;
+  --color-sand: #ffefd2;
+  --color-ink: #2b1405;
+  --color-chai: #2b1405;
+  --color-saffron: #ff9f1c;
   --color-saffron-dark: #e8590c;
-  --color-maroon: #e4570a; /* main orange (old name kept so other files keep working) */
-  --color-leaf: #2f7d32; /* green for "open" and "paid" */
+  --color-turmeric: #ffc857;
+  --color-maroon: #e4570a; /* the main ember orange (old name kept so older files keep working) */
+  --color-leaf: #2f7d32;
   --font-sans: var(--font-poppins);
-  --font-display: var(--font-playfair);
+  --font-display: var(--font-rozha);
 }
 
 html {
@@ -17,29 +20,111 @@ html {
   color-scheme: light;
 }
 
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 body {
   background: var(--color-cream);
   color: var(--color-ink);
-  font-family: var(--font-poppins), system-ui, sans-serif;
+  font-family: var(--font-poppins), var(--font-gujarati), system-ui, sans-serif;
 }
 
+/* Poster-style headings */
+.font-display {
+  font-synthesis: none;
+  letter-spacing: 0.01em;
+}
+
+/* Animations */
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
-
 .fade-up {
-  animation: fade-up 0.4s ease both;
+  animation: fade-up 0.45s ease both;
 }
 
-html,
-body {
-  max-width: 100%;
-  overflow-x: clip;
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 45s linear infinite;
+}
+.marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.float {
+  animation: float 5s ease-in-out infinite;
+}
+
+@keyframes glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 159, 28, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 12px rgba(255, 159, 28, 0);
+  }
+}
+.glow {
+  animation: glow 2.2s ease-out infinite;
+}
+
+/* Bandhani (tie-dye dot) patterns */
+.bandhani {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.22) 2px, transparent 2.6px);
+  background-size: 20px 20px;
+}
+.bandhani-dark {
+  background-image: radial-gradient(rgba(232, 89, 12, 0.14) 2px, transparent 2.6px);
+  background-size: 20px 20px;
+}
+
+/* Toran: a string of festival flags */
+.toran {
+  height: 22px;
+  background-repeat: repeat-x;
+  background-size: 80px 22px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='22'%3E%3Cpolygon points='0,0 26,0 13,22' fill='%23E4570A'/%3E%3Cpolygon points='27,0 53,0 40,22' fill='%23FF9F1C'/%3E%3Cpolygon points='54,0 80,0 67,22' fill='%23FFC857'/%3E%3C/svg%3E");
+}
+.toran-up {
+  transform: scaleY(-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .marquee,
+  .float,
+  .glow,
+  .fade-up {
+    animation: none;
+  }
 }

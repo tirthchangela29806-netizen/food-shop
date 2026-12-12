@@ -11,6 +11,7 @@ import {
   BulkTag,
   SectionPicker,
 } from "../../../components/SectionsAdmin";
+import ItemBadge from "../../../components/ItemBadge";
 
 type Item = {
   id: string;
@@ -22,6 +23,7 @@ type Item = {
   in_stock: boolean;
   image_url: string | null;
   description: string | null;
+  badge: string | null;
 };
 
 const field =
@@ -468,6 +470,7 @@ export default function MenuManager() {
             />
             <PhotoUpload id={i.id} url={i.image_url} onDone={load} />
             <DescriptionBox id={i.id} value={i.description} onDone={load} />
+            <ItemBadge id={i.id} value={i.badge} onDone={load} />
             <ItemSectionChips sec={sec} itemId={i.id} />
             <div className="grid grid-cols-3 gap-2">
               {(

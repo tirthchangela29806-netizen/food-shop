@@ -8,9 +8,9 @@ export default function ShopBanner() {
   if (!status) return null;
 
   return (
-    <div className="relative mx-auto -mt-6 max-w-xl px-4">
+    <div className="mx-auto mt-5 max-w-xl px-4">
       <div
-        className={`rounded-2xl border bg-white px-5 py-3 text-center shadow-lg ${
+        className={`rounded-2xl border bg-white px-5 py-3 text-center shadow-md ${
           status.open ? "border-leaf/40" : "border-red-300"
         }`}
       >

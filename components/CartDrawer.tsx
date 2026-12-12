@@ -31,25 +31,26 @@ export default function CartDrawer({
     <div className={`fixed inset-0 z-50 ${open ? "" : "pointer-events-none"}`} aria-hidden={!open}>
       <div
         onClick={onClose}
-        className={`absolute inset-0 bg-black/50 transition-opacity duration-300 ${
+        className={`absolute inset-0 bg-ink/60 transition-opacity duration-300 ${
           open ? "opacity-100" : "opacity-0"
         }`}
       />
       <aside
-        className={`absolute right-0 top-0 flex h-full w-full max-w-md flex-col bg-white shadow-2xl transition-transform duration-300 ${
+        className={`absolute right-0 top-0 flex h-full w-full max-w-md flex-col bg-cream shadow-2xl transition-transform duration-300 ${
           open ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between border-b border-amber-200 px-5 py-4">
-          <h2 className="font-display text-2xl font-bold text-maroon">{title}</h2>
+        <div className="bandhani flex items-center justify-between bg-gradient-to-r from-saffron to-maroon px-5 py-4 text-white">
+          <h2 className="font-display text-2xl">{title}</h2>
           <button
             onClick={onClose}
             aria-label="Close cart"
-            className="rounded-full border border-amber-300 px-3 py-1 text-lg"
+            className="rounded-full bg-white/25 px-3 py-1 text-lg hover:bg-white/35"
           >
             ✕
           </button>
         </div>
+        <div className="toran" aria-hidden="true" />
         <div className="flex-1 overflow-y-auto p-5">{children}</div>
       </aside>
     </div>

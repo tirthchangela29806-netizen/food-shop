@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import { Poppins, Playfair_Display } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Poppins, Rozha_One, Noto_Sans_Gujarati } from "next/font/google";
 import "./globals.css";
 import { SITE_URL, SHOP_NAME } from "../lib/config";
 
@@ -8,10 +8,15 @@ const poppins = Poppins({
   weight: ["400", "500", "600", "700"],
   variable: "--font-poppins",
 });
-const playfair = Playfair_Display({
+const rozha = Rozha_One({
   subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-playfair",
+  weight: "400",
+  variable: "--font-rozha",
+});
+const gujarati = Noto_Sans_Gujarati({
+  subsets: ["gujarati"],
+  weight: ["400", "600", "700"],
+  variable: "--font-gujarati",
 });
 
 const DESCRIPTION =
@@ -29,9 +34,13 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: "#e4570a",
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${poppins.variable} ${playfair.variable}`}>
+    <html lang="en" className={`${poppins.variable} ${rozha.variable} ${gujarati.variable}`}>
       <body>{children}</body>
     </html>
   );
